@@ -1,0 +1,40 @@
+import numpy as np
+from noise_detect.levels import rms_dbfs, to_db
+from noise_detect.classify import Transcript, classify
+from noise_detect.stats import Tracker
+from noise_detect.pipeline import process_window
+
+
+def test_full_scale_sine_is_minus3dbfs():
+    t = np.linspace(0, 1, 16000, endpoint=False)
+    assert abs(rms_dbfs(np.sin(2 * np.pi * 1000 * t)) + 3.01) < 0.05
+
+
+def test_db_is_bounded():
+    assert to_db(np.zeros(100)) == 0.0
+    assert to_db(np.ones(100), offset=200) == 120.0
+
+
+def test_classify():
+    assert classify(Transcript("bonjour à tous les amis", 0.1, -0.3)) == "information"
+    assert classify(Transcript("hmm", 0.1, -0.3)) == "bruit"
+    assert classify(Transcript("bonjour à tous les amis", 0.9, -0.3)) == "bruit"
+    assert classify(Transcript("bonjour à tous les amis", 0.1, -2.0)) == "bruit"
+
+
+class FakeSpk:
+    def identify(self, a): return "H1", 0.9
+
+
+class FakeASR:
+    def transcribe(self, a): return Transcript("une vraie phrase ici", 0.1, -0.2, "fr")
+
+
+def test_pipeline_counts_and_ignores_silence():
+    tr = Tracker(["H1", "H2"])
+    loud = np.random.uniform(-0.1, 0.1, 48000).astype("float32")
+    assert process_window(loud, tr, FakeSpk(), FakeASR())
+    assert not process_window(np.zeros(48000, "float32"), tr, FakeSpk(), FakeASR())
+    snap, _ = tr.snapshot()
+    assert snap["H1"]["info_pct"] == 100 and snap["H1"]["n"] == 1
+    assert snap["H2"]["n"] == 0

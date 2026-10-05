@@ -1,0 +1,6 @@
+numpy
+sounddevice
+streamlit>=1.37
+faster-whisper
+resemblyzer
+pytest

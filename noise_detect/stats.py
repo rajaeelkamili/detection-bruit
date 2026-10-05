@@ -1,0 +1,34 @@
+import threading
+from collections import defaultdict, deque
+
+
+class Tracker:
+    """Cumule les mesures par personne (thread-safe)."""
+
+    def __init__(self, speakers):
+        self.lock = threading.Lock()
+        self.speakers = list(speakers) + ["Inconnu"]
+        self.db = defaultdict(list)
+        self.info = defaultdict(int)
+        self.noise = defaultdict(int)
+        self.log = deque(maxlen=50)
+
+    def add(self, speaker, db, label, text="", lang="?"):
+        with self.lock:
+            self.db[speaker].append(db)
+            (self.info if label == "information" else self.noise)[speaker] += 1
+            self.log.appendleft({"personne": speaker, "dB": round(db, 1),
+                                 "type": label, "langue": lang, "texte": text})
+
+    def snapshot(self):
+        with self.lock:
+            out = {}
+            for s in self.speakers:
+                n = self.info[s] + self.noise[s]
+                out[s] = {
+                    "db": sum(self.db[s]) / len(self.db[s]) if self.db[s] else 0.0,
+                    "noise_pct": 100 * self.noise[s] / n if n else 0.0,
+                    "info_pct": 100 * self.info[s] / n if n else 0.0,
+                    "n": n,
+                }
+            return out, list(self.log)
