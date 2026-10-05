@@ -43,8 +43,10 @@ Première fois :
     git push -u origin prenom     # premier envoi de la branche
     git push                      # envois suivants
 
-Ensuite, sur GitHub : bouton « Compare & pull request », puis on fusionne dans `main`.
-Règle : ne modifiez que votre module, pour éviter les conflits.
+Ensuite, sur GitHub : bouton « Compare & pull request ». Une autre membre de
+l'équipe relit, puis la fusionne dans `main`.
+Pour éviter les conflits, travaillez surtout sur votre partie, et prévenez le
+groupe avant de modifier les fichiers d'une autre.
 Ne jamais envoyer `.venv/` ni les fichiers `profiles/*.npy` (déjà dans `.gitignore`).
 
 ## 3. Utilisation avec le micro

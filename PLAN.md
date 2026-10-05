@@ -10,13 +10,16 @@ Livrables suivants : 21/11 (4 pts) et 21/12 (8 pts), contenu pas encore connu.
 3. Qu'est-ce qui est noté le 21/10 : la démo, le code, ou les deux ?
 4. Faut-il intégrer un ESP32 ou un capteur, ou Python + micro seulement ?
 
-## Répartition
-| Personne | Responsabilité | Fichiers principaux |
-|---|---|---|
-| Rajae | Identification des voix, intégration, fusion des branches | `speakers.py`, `pipeline.py` |
-| Houda | Transcription et réglage de la règle information / bruit | `asr.py`, `classify.py`, `test_asr.py` |
-| Ibtissam | Mesure et étalonnage des dB, seuil de silence | `levels.py`, `calibrate.py`, `mic_test.py` |
-| Safaa | Tableau de bord (affichage, barres, seuils 50 / 100 dB) | `app.py` |
+## Répartition (proposition, à décider ensemble)
+Quatre grandes parties. Chacune choisit celle qui l'intéresse, on peut échanger
+à tout moment et s'entraider.
+
+| Partie | Contenu | Fichiers principaux | Qui |
+|---|---|---|---|
+| Niveau sonore | Mesure des dB, étalonnage, seuil de silence | `levels.py`, `calibrate.py`, `mic_test.py` | à choisir |
+| Identification | Empreintes vocales, seuil de similarité | `speakers.py` | à choisir |
+| Transcription | Whisper, règle information / bruit | `asr.py`, `classify.py`, `test_asr.py` | à choisir |
+| Tableau de bord | Affichage, barres, seuils 50 / 100 dB | `app.py` | à choisir |
 
 ## Calendrier
 | Dates | Objectif |
@@ -29,8 +32,11 @@ Livrables suivants : 21/11 (4 pts) et 21/12 (8 pts), contenu pas encore connu.
 | 21/10 | Rendu |
 
 ## Règles d'équipe
-- Une branche par personne, fusion dans `main` par Rajae.
-- Chacune ne modifie que son module.
+- Une branche par personne ; chaque modification est fusionnée dans `main` par
+  une pull request relue par une autre membre de l'équipe.
+- Chacune travaille surtout sur sa partie, mais tout le monde peut proposer des
+  changements ailleurs (en ouvrant une pull request ou en en parlant au groupe).
+- Les décisions importantes (règle information / bruit, seuils) se prennent ensemble.
 - Point de 15 minutes par jour sur WhatsApp.
 - Priorité : une version qui marche de bout en bout dès le 14/10, puis amélioration.
 
