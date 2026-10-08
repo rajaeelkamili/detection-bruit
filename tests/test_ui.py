@@ -61,4 +61,4 @@ def test_alert_above_100_db_and_presentation_mode():
     loud = [{"personne": "Rajae", "dB": 104.0, "type": "bruit", "langue": "fr", "texte": "x"}]
     assert 'class="alert"' in board_html(_snap(), loud, "Écoute", 0)
     assert 'class="alert"' not in board_html(_snap(), _log(), "Écoute", 0)
-    assert board_html(_snap(), _log(), "Écoute", 0, big=True).startswith('<div class="big">')
+    assert board_html(_snap(), _log(), "Écoute", 0, big=True).startswith('<div class="stage big">')

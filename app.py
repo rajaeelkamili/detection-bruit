@@ -10,11 +10,21 @@ from noise_detect.ui import CSS, board_html, log_table, next_prev
 
 st.set_page_config(page_title="Détection de bruit", page_icon="🎙️", layout="wide")
 st.markdown(f"<style>{CSS}</style>", unsafe_allow_html=True)
-st.title("🎙️ Système de détection de bruit")
 
 ss = st.session_state
+PRESENTATION = bool(ss.get("big", False))
+if PRESENTATION:
+    # Plein écran : on masque menu, barre du haut et titre
+    st.markdown("<style>[data-testid='stSidebar'], [data-testid='stHeader'], "
+                "[data-testid='stToolbar'], [data-testid='collapsedControl'], "
+                "[data-testid='stSidebarCollapsedControl'] {display:none !important;} "
+                ".block-container {padding-top:0.6rem !important; max-width:100% !important;}</style>",
+                unsafe_allow_html=True)
+    st.button("✖ Quitter le mode présentation", on_click=lambda: ss.__setitem__("big", False))
+else:
+    st.title("🎙️ Système de détection de bruit")
 mode = st.sidebar.radio("Source", ["Démo (simulation)", "Micro"])
-st.sidebar.toggle("Mode présentation (grand écran)", key="big")
+st.sidebar.toggle("Mode présentation (plein écran)", key="big")
 c1, c2 = st.sidebar.columns(2)
 if c1.button("▶ Démarrer", use_container_width=True):
     if "stop" in ss:
@@ -43,7 +53,8 @@ def board():
                 big=ss.get("big", False)),
                 unsafe_allow_html=True)
     ss.prev = next_prev(snap, log)
-    with st.expander("Journal détaillé des analyses"):
-        st.markdown(log_table(log), unsafe_allow_html=True)
+    if not ss.get("big", False):
+        with st.expander("Journal détaillé des analyses"):
+            st.markdown(log_table(log), unsafe_allow_html=True)
 
 board()

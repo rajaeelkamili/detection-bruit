@@ -60,7 +60,10 @@ CSS = """
 .tlfoot {font-size:.72rem; opacity:.65; margin-top:6px;}
 .alert {padding:12px 18px; border-radius:16px; background:#e0524d; color:#fff; font-weight:800;
         margin-bottom:12px; animation:flash 1s ease-in-out infinite;}
-.big {zoom:1.25;}
+.stage {color:#f1f3f8; padding:22px 24px; border-radius:26px;
+         background:radial-gradient(circle at 15% 0%, #222c52 0%, #0d111c 65%);}
+.stage .top {background:linear-gradient(135deg, rgba(124,92,255,.35), rgba(25,183,166,.25));}
+.big {zoom:1.4;}
 .err {padding:10px 14px; border-radius:12px; background:rgba(224,82,77,.15); border:1px solid #e0524d; margin-bottom:12px;}
 table.log {width:100%; border-collapse:collapse; font-size:.88rem;}
 table.log th, table.log td {text-align:left; padding:6px 10px; border-bottom:1px solid rgba(128,128,128,.25);}
@@ -214,4 +217,4 @@ def board_html(snap, log, status="En cours", dropped=0, prev=None, big=False):
     cards = "".join(_card(n, i, s, n == active, said.get(n, ""), prev.get(n, {}))
                     for i, (n, s) in enumerate(snap.items()) if n != "Inconnu" or s["n"] > 0)
     body = f'{err}{alert}{top}{_awards(snap)}<div class="grid">{cards}</div>{_timeline(snap, log)}'
-    return f'<div class="big">{body}</div>' if big else body
+    return f'<div class="stage big">{body}</div>' if big else body
