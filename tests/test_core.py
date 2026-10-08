@@ -47,3 +47,12 @@ def test_windower_cuts_continuous_stream():
     out = w.push(np.ones(250))            # 310 échantillons au total
     assert len(out) == 3 and all(len(x) == 100 for x in out)
     assert len(w.buf) == 10               # le reste attend la fenêtre suivante
+
+
+def test_batch_summary():
+    import test_batch as tb
+    rows = [{"categorie": "A", "ok": True}, {"categorie": "A", "ok": False},
+            {"categorie": "B", "ok": True}]
+    par, rates = tb.summarize(rows)
+    assert par == {"A": [1, 2], "B": [1, 1]} and len(rates) == 1
+    assert len({s[0] for s in tb.SCENARIOS}) == len(tb.SCENARIOS)   # ids uniques
