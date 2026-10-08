@@ -18,3 +18,6 @@ MIN_WORDS = 3                # moins de mots = pas une information
 MAX_NO_SPEECH_PROB = 0.6     # au-dessus : Whisper pense que ce n'est pas de la parole
 MIN_AVG_LOGPROB = -1.0       # en dessous : transcription peu fiable
 WHISPER_MODEL = "small"      # "base" si votre PC est lent
+
+# --- Capture audio continue ----------------------------------------------
+QUEUE_MAX = 6                # fenêtres en attente (6 x 3 s = 18 s) avant abandon

@@ -1,8 +1,28 @@
+import queue
 import random
 import time
+
+import numpy as np
+
 from . import config as C
 from .classify import classify
 from .levels import to_db
+
+
+class Windower:
+    """Découpe un flux audio continu en fenêtres de n échantillons."""
+
+    def __init__(self, n):
+        self.n = n
+        self.buf = np.zeros(0, dtype=np.float32)
+
+    def push(self, chunk):
+        self.buf = np.concatenate([self.buf, np.asarray(chunk, dtype=np.float32)])
+        out = []
+        while len(self.buf) >= self.n:
+            out.append(self.buf[:self.n].copy())
+            self.buf = self.buf[self.n:]
+        return out
 
 
 def process_window(audio, tracker, spk, asr):
@@ -17,15 +37,39 @@ def process_window(audio, tracker, spk, asr):
 
 
 def run_mic(tracker, stop_event):
+    """Capture continue du micro + traitement en parallèle (aucune perte d'audio
+    tant que le PC suit ; si la file déborde, la plus ancienne fenêtre est
+    abandonnée et comptée dans tracker.dropped)."""
     import sounddevice as sd
     from .asr import ASR
     from .speakers import SpeakerID
-    spk, asr = SpeakerID(), ASR()
+
+    spk, asr = SpeakerID(), ASR()          # chargement des modèles avant d'écouter
     n = int(C.WINDOW_S * C.SAMPLE_RATE)
-    while not stop_event.is_set():
-        rec = sd.rec(n, samplerate=C.SAMPLE_RATE, channels=1, dtype="float32")
-        sd.wait()
-        process_window(rec[:, 0], tracker, spk, asr)
+    q = queue.Queue(maxsize=C.QUEUE_MAX)
+    windower = Windower(n)
+    tracker.dropped = 0
+
+    def on_audio(indata, frames, time_info, status):
+        for win in windower.push(indata[:, 0]):
+            try:
+                q.put_nowait(win)
+            except queue.Full:
+                try:
+                    q.get_nowait()          # on abandonne la plus ancienne
+                except queue.Empty:
+                    pass
+                q.put_nowait(win)
+                tracker.dropped += 1
+
+    with sd.InputStream(samplerate=C.SAMPLE_RATE, channels=1, dtype="float32",
+                        blocksize=1024, callback=on_audio):
+        while not stop_event.is_set():
+            try:
+                win = q.get(timeout=0.5)
+            except queue.Empty:
+                continue
+            process_window(win, tracker, spk, asr)
 
 
 def run_demo(tracker, stop_event):

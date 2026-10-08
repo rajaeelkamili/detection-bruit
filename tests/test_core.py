@@ -38,3 +38,12 @@ def test_pipeline_counts_and_ignores_silence():
     snap, _ = tr.snapshot()
     assert snap["H1"]["info_pct"] == 100 and snap["H1"]["n"] == 1
     assert snap["H2"]["n"] == 0
+
+
+def test_windower_cuts_continuous_stream():
+    from noise_detect.pipeline import Windower
+    w = Windower(100)
+    assert w.push(np.ones(60)) == []
+    out = w.push(np.ones(250))            # 310 échantillons au total
+    assert len(out) == 3 and all(len(x) == 100 for x in out)
+    assert len(w.buf) == 10               # le reste attend la fenêtre suivante

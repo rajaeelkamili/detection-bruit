@@ -26,6 +26,7 @@ def board():
         st.info("Cliquez sur Démarrer.")
         return
     snap, log = ss.tracker.snapshot()
+    st.caption(f"Fenêtres abandonnées (PC trop lent) : {getattr(ss.tracker, 'dropped', 0)}")
     h = st.columns([1, 3, 3, 3])
     h[0].markdown("**Personne**"); h[1].markdown("**KPI : niveau (dB)**")
     h[2].markdown("**Noise (%)**"); h[3].markdown("**Information (%)**")
