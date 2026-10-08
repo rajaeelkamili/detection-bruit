@@ -6,7 +6,7 @@ import streamlit as st
 from noise_detect import config as C
 from noise_detect.pipeline import run_demo, run_mic
 from noise_detect.stats import Tracker
-from noise_detect.ui import CSS, board_html
+from noise_detect.ui import CSS, board_html, log_table, next_prev
 
 st.set_page_config(page_title="Détection de bruit", page_icon="🎙️", layout="wide")
 st.markdown(f"<style>{CSS}</style>", unsafe_allow_html=True)
@@ -38,8 +38,10 @@ def board():
         return
     snap, log = ss.tracker.snapshot()
     status = getattr(ss.tracker, "status", "Démo en cours" if mode.startswith("Démo") else "En cours")
-    st.markdown(board_html(snap, log, status, getattr(ss.tracker, "dropped", 0)),
+    st.markdown(board_html(snap, log, status, getattr(ss.tracker, "dropped", 0), ss.get("prev")),
                 unsafe_allow_html=True)
-
+    ss.prev = next_prev(snap, log)
+    with st.expander("Journal détaillé des analyses"):
+        st.markdown(log_table(log), unsafe_allow_html=True)
 
 board()
