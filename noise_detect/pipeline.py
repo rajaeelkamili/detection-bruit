@@ -36,7 +36,7 @@ def process_window(audio, tracker, spk, asr):
     return True
 
 
-def run_mic(tracker, stop_event):
+def _run_mic(tracker, stop_event):
     """Capture continue du micro + traitement en parallèle (aucune perte d'audio
     tant que le PC suit ; si la file déborde, la plus ancienne fenêtre est
     abandonnée et comptée dans tracker.dropped)."""
@@ -44,7 +44,9 @@ def run_mic(tracker, stop_event):
     from .asr import ASR
     from .speakers import SpeakerID
 
+    tracker.status = "Chargement des modèles (1er lancement : plusieurs minutes)..."
     spk, asr = SpeakerID(), ASR()          # chargement des modèles avant d'écouter
+    tracker.status = "Écoute en cours"
     n = int(C.WINDOW_S * C.SAMPLE_RATE)
     q = queue.Queue(maxsize=C.QUEUE_MAX)
     windower = Windower(n)
@@ -71,7 +73,13 @@ def run_mic(tracker, stop_event):
                 continue
             process_window(win, tracker, spk, asr)
 
-
+def run_mic(tracker, stop_event):
+    try:
+        _run_mic(tracker, stop_event)
+    except Exception as e:
+        tracker.status = f"ERREUR : {type(e).__name__} : {e}"
+        raise
+    
 def run_demo(tracker, stop_event):
     """Données simulées : permet de développer le tableau de bord sans micro."""
     texts = ["Bonjour tout le monde, on commence la réunion", "", "هذا مثال بسيط للتجربة", "hmm"]

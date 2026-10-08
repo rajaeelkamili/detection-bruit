@@ -1,46 +1,45 @@
 """Tableau de bord. Lancer : streamlit run app.py"""
 import threading
+
 import streamlit as st
+
 from noise_detect import config as C
 from noise_detect.pipeline import run_demo, run_mic
 from noise_detect.stats import Tracker
+from noise_detect.ui import CSS, board_html
 
-st.set_page_config(page_title="Détection de bruit", layout="wide")
-st.title("Système de détection de bruit – Dashboard")
+st.set_page_config(page_title="Détection de bruit", page_icon="🎙️", layout="wide")
+st.markdown(f"<style>{CSS}</style>", unsafe_allow_html=True)
+st.title("🎙️ Système de détection de bruit")
 
 ss = st.session_state
 mode = st.sidebar.radio("Source", ["Démo (simulation)", "Micro"])
-if st.sidebar.button("Démarrer"):
+c1, c2 = st.sidebar.columns(2)
+if c1.button("▶ Démarrer", use_container_width=True):
     if "stop" in ss:
         ss.stop.set()
     ss.tracker, ss.stop = Tracker(C.SPEAKERS), threading.Event()
     target = run_demo if mode.startswith("Démo") else run_mic
     threading.Thread(target=target, args=(ss.tracker, ss.stop), daemon=True).start()
-if st.sidebar.button("Arrêter") and "stop" in ss:
+if c2.button("■ Arrêter", use_container_width=True) and "stop" in ss:
     ss.stop.set()
+    ss.tracker.status = "Arrêté"
+
+st.sidebar.markdown("---")
+st.sidebar.caption("Réglages actuels")
+st.sidebar.caption(f"Silence sous {C.SILENCE_DB:.0f} dB · fenêtre {C.WINDOW_S:.0f} s · "
+                   f"modèle {C.WHISPER_MODEL} · langues {', '.join(C.LANGUAGES)}")
 
 
 @st.fragment(run_every=1)
 def board():
     if "tracker" not in ss:
-        st.info("Cliquez sur Démarrer.")
+        st.info("Choisissez la source à gauche puis cliquez sur « Démarrer ».")
         return
     snap, log = ss.tracker.snapshot()
-    st.caption(f"Fenêtres abandonnées (PC trop lent) : {getattr(ss.tracker, 'dropped', 0)}")
-    h = st.columns([1, 3, 3, 3])
-    h[0].markdown("**Personne**"); h[1].markdown("**KPI : niveau (dB)**")
-    h[2].markdown("**Noise (%)**"); h[3].markdown("**Information (%)**")
-    for name, s in snap.items():
-        c = st.columns([1, 3, 3, 3])
-        c[0].markdown(f"### {name}")
-        c[1].progress(min(s["db"] / C.MAX_DB, 1.0), text=f'{s["db"]:.0f} dB')
-        c[2].progress(s["noise_pct"] / 100, text=f'{s["noise_pct"]:.0f} %')
-        c[3].progress(s["info_pct"] / 100, text=f'{s["info_pct"]:.0f} %')
-    st.subheader("Dernières analyses")
-    rows = ["| Personne | dB | Type | Langue | Texte |", "|---|---|---|---|---|"]
-    for r in log[:15]:
-        txt = r["texte"].replace("|", "/")
-        rows.append(f'| {r["personne"]} | {r["dB"]} | {r["type"]} | {r["langue"]} | {txt} |')
-    st.markdown("\n".join(rows))
+    status = getattr(ss.tracker, "status", "Démo en cours" if mode.startswith("Démo") else "En cours")
+    st.markdown(board_html(snap, log, status, getattr(ss.tracker, "dropped", 0)),
+                unsafe_allow_html=True)
+
 
 board()
