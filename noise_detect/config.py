@@ -25,3 +25,11 @@ QUEUE_MAX = 6                # fenêtres en attente (6 x 3 s = 18 s) avant aband
 # Filtre de silence interne de Whisper (utilise onnxruntime).
 # Mettre False si onnxruntime est bloqué par Windows.
 WHISPER_VAD = True
+
+# --- Phrases courtes (2 mots) : acceptées seulement si Whisper est très sûr ---
+MIN_WORDS_SHORT = 2
+SHORT_MAX_NO_SPEECH = 0.3
+SHORT_MIN_AVG_LOGPROB = -0.5
+
+# --- Langues autorisées (Whisper se trompe parfois : le darija détecté « albanais ») ---
+LANGUAGES = ["fr", "ar", "en"]     # ajouter ici une langue si le prof le demande

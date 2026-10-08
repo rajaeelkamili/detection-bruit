@@ -56,3 +56,16 @@ def test_batch_summary():
     par, rates = tb.summarize(rows)
     assert par == {"A": [1, 2], "B": [1, 1]} and len(rates) == 1
     assert len({s[0] for s in tb.SCENARIOS}) == len(tb.SCENARIOS)   # ids uniques
+
+
+def test_short_phrases_need_high_confidence():
+    assert classify(Transcript("كيف حالك؟", 0.07, -0.28)) == "information"   # 2 mots, très sûr
+    assert classify(Transcript("Thank you.", 0.5, -0.9)) == "bruit"           # 2 mots, peu sûr
+    assert classify(Transcript("We", 0.35, -0.36)) == "bruit"                 # 1 mot
+
+
+def test_pick_language_restricts_to_allowed():
+    from noise_detect.asr import pick_language
+    probs = [("sq", 0.50), ("ar", 0.30), ("fr", 0.10), ("en", 0.05)]
+    assert pick_language(probs, ["fr", "ar", "en"]) == "ar"
+    assert pick_language({"sq": 0.9}, ["fr", "ar", "en"]) is None
