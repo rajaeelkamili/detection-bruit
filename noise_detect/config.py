@@ -21,3 +21,7 @@ WHISPER_MODEL = "small"      # "base" si votre PC est lent
 
 # --- Capture audio continue ----------------------------------------------
 QUEUE_MAX = 6                # fenêtres en attente (6 x 3 s = 18 s) avant abandon
+
+# Filtre de silence interne de Whisper (utilise onnxruntime).
+# Mettre False si onnxruntime est bloqué par Windows.
+WHISPER_VAD = True
