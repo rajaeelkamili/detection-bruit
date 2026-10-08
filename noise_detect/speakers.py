@@ -1,13 +1,44 @@
-"""Empreinte vocale : enregistrement des profils H1..H4 puis identification."""
+"""Empreinte vocale : enregistrement des profils puis identification.
+
+Resemblyzer importe `webrtcvad` au démarrage, or Windows (Application Control)
+peut bloquer sa DLL. On n'en a pas besoin pour calculer une empreinte : si
+l'import échoue, on le remplace par un module vide et on fait nous-mêmes le
+prétraitement de l'audio.
+"""
 import os
+import sys
+import types
+
 import numpy as np
+
 from . import config as C
 
 PROFILE_DIR = os.path.join(os.path.dirname(__file__), "..", "profiles")
 
 
+def _stub_webrtcvad():
+    try:
+        import webrtcvad  # noqa: F401
+    except ImportError:
+        stub = types.ModuleType("webrtcvad")
+        stub.Vad = None
+        sys.modules["webrtcvad"] = stub
+
+
+def prep(audio, target_dbfs=-30.0):
+    """Prétraitement minimal : float32, volume remonté vers -30 dBFS (jamais baissé)."""
+    wav = np.asarray(audio, dtype=np.float32)
+    rms = float(np.sqrt(np.mean(wav ** 2))) if wav.size else 0.0
+    if rms > 1e-9:
+        gain_db = target_dbfs - 20.0 * np.log10(rms)
+        if gain_db > 0:
+            wav = wav * (10.0 ** (gain_db / 20.0))
+    return np.clip(wav, -1.0, 1.0).astype(np.float32)
+
+
 class SpeakerID:
     def __init__(self):
+        _stub_webrtcvad()
         from resemblyzer import VoiceEncoder  # import tardif (lourd)
         self.enc = VoiceEncoder()
         self.profiles = {}
@@ -17,8 +48,7 @@ class SpeakerID:
                 self.profiles[name] = np.load(p)
 
     def embed(self, audio):
-        from resemblyzer import preprocess_wav
-        return self.enc.embed_utterance(preprocess_wav(audio, source_sr=C.SAMPLE_RATE))
+        return self.enc.embed_utterance(prep(audio))
 
     def enroll(self, name, audio):
         os.makedirs(PROFILE_DIR, exist_ok=True)
