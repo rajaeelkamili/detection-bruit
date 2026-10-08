@@ -15,7 +15,7 @@ SIM_THRESHOLD = 0.75         # similarité cosinus minimale pour reconnaître H1
 
 # --- Classification information / bruit ---------------------------------
 MIN_WORDS = 3                # moins de mots = pas une information
-MAX_NO_SPEECH_PROB = 0.6     # au-dessus : Whisper pense que ce n'est pas de la parole
+MAX_NO_SPEECH_PROB = 0.7     # au-dessus : Whisper pense que ce n'est pas de la parole
 MIN_AVG_LOGPROB = -1.0       # en dessous : transcription peu fiable
 WHISPER_MODEL = "small"      # "base" si votre PC est lent
 
