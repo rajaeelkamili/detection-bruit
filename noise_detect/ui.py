@@ -16,6 +16,8 @@ CSS = """
 @keyframes eq {0%,100% {height:18%;} 50% {height:100%;}}
 @keyframes pulse {0% {box-shadow:0 0 0 0 var(--pc);} 70% {box-shadow:0 0 0 16px rgba(0,0,0,0);} 100% {box-shadow:0 0 0 0 rgba(0,0,0,0);}}
 @keyframes floaty {0%,100% {transform:translateY(0);} 50% {transform:translateY(-4px);}}
+@keyframes pop {from {transform:scaleY(.2);} to {transform:scaleY(1);}}
+@keyframes flash {0%,100% {opacity:1;} 50% {opacity:.55;}}
 .top {display:flex; gap:22px; align-items:center; flex-wrap:wrap; padding:18px 22px; border-radius:22px;
       background:linear-gradient(135deg, rgba(124,92,255,.18), rgba(25,183,166,.14)); margin-bottom:16px;}
 .top h3 {margin:0; font-size:1.5rem;} .top p {margin:2px 0 0 0; opacity:.8;}
@@ -47,6 +49,18 @@ CSS = """
       background:rgba(128,128,128,.14); opacity:.9; overflow-wrap:anywhere;}
 .awards {display:flex; gap:12px; flex-wrap:wrap; margin-bottom:14px;}
 .aw {padding:8px 14px; border-radius:999px; background:rgba(128,128,128,.12); font-size:.85rem; font-weight:700;}
+.tl {padding:14px 16px; border-radius:20px; background:rgba(128,128,128,.09); margin-bottom:16px;}
+.tl h4 {margin:0 0 8px 0;}
+.tlrow {display:flex; align-items:center; gap:10px; margin:5px 0;}
+.tlname {width:90px; flex:none; font-size:.82rem; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.tlcells {flex:1; display:grid; grid-template-columns:repeat(var(--n),1fr); gap:3px;}
+.cell {height:20px; border-radius:5px; background:rgba(128,128,128,.14);}
+.cell.on {background:var(--col); animation:pop .5s ease-out both;}
+.cell.on.noise {opacity:.45; box-shadow:inset 0 -4px 0 #e0524d;}
+.tlfoot {font-size:.72rem; opacity:.65; margin-top:6px;}
+.alert {padding:12px 18px; border-radius:16px; background:#e0524d; color:#fff; font-weight:800;
+        margin-bottom:12px; animation:flash 1s ease-in-out infinite;}
+.big {zoom:1.25;}
 .err {padding:10px 14px; border-radius:12px; background:rgba(224,82,77,.15); border:1px solid #e0524d; margin-bottom:12px;}
 table.log {width:100%; border-collapse:collapse; font-size:.88rem;}
 table.log th, table.log td {text-align:left; padding:6px 10px; border-bottom:1px solid rgba(128,128,128,.25);}
@@ -134,6 +148,29 @@ def _awards(snap):
             f'<div class="aw">🔊 Plus fort : {html.escape(loudest[0])} ({loudest[1]["db"]:.0f} dB)</div>'
             f'<div class="aw">💬 Plus actif : {html.escape(busiest[0])} ({busiest[1]["n"]})</div></div>')
 
+def _timeline(snap, log, n=30):
+    entries = list(reversed(log[:n]))            # ordre chronologique
+    if not entries:
+        return ""
+    rows = ""
+    for i, (name, s) in enumerate(snap.items()):
+        if name == "Inconnu" and s["n"] == 0:
+            continue
+        color = GREY[0] if name == "Inconnu" else PALETTE[i % len(PALETTE)][0]
+        label = "Inconnu" if name == "Inconnu" else html.escape(name)
+        cells = ""
+        for e in entries:
+            if e["personne"] == name:
+                cls = "cell on" + (" noise" if e["type"] == "bruit" else "")
+                tip = html.escape(f'{name} · {e["dB"]} dB · {e["type"]}')
+                cells += f'<div class="{cls}" title="{tip}"></div>'
+            else:
+                cells += '<div class="cell"></div>'
+        rows += (f'<div class="tlrow"><div class="tlname" style="color:{color}">{label}</div>'
+                 f'<div class="tlcells" style="--n:{len(entries)};--col:{color}">{cells}</div></div>')
+    return ('<div class="tl"><h4>🕒 Qui a parlé, et quand</h4>' + rows +
+            '<div class="tlfoot">Dernières fenêtres analysées (3 s chacune) · '
+            'case pâle avec trait rouge = bruit</div></div>')
 
 def log_table(log, limit=15):
     if not log:
@@ -156,7 +193,7 @@ def next_prev(snap, log):
     return prev
 
 
-def board_html(snap, log, status="En cours", dropped=0, prev=None):
+def board_html(snap, log, status="En cours", dropped=0, prev=None, big=False):
     prev = prev or {}
     active = log[0]["personne"] if log else None
     total = sum(s["n"] for s in snap.values())
@@ -171,7 +208,10 @@ def board_html(snap, log, status="En cours", dropped=0, prev=None):
              f'<p style="font-size:.8rem">Repères : calme &lt; 50 dB · bruyant &gt; 100 dB</p></div></div>')
     err = (f'<div class="err"><b>Problème :</b> {html.escape(str(status))}</div>'
            if str(status).startswith("ERREUR") else "")
+    alert = ('<div class="alert">🚨 Niveau sonore critique : plus de 100 dB !</div>'
+             if room_db >= 100 else "")
     said = _last_texts(log)
     cards = "".join(_card(n, i, s, n == active, said.get(n, ""), prev.get(n, {}))
                     for i, (n, s) in enumerate(snap.items()) if n != "Inconnu" or s["n"] > 0)
-    return f'{err}{top}{_awards(snap)}<div class="grid">{cards}</div>'
+    body = f'{err}{alert}{top}{_awards(snap)}<div class="grid">{cards}</div>{_timeline(snap, log)}'
+    return f'<div class="big">{body}</div>' if big else body

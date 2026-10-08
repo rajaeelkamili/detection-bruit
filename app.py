@@ -14,6 +14,7 @@ st.title("🎙️ Système de détection de bruit")
 
 ss = st.session_state
 mode = st.sidebar.radio("Source", ["Démo (simulation)", "Micro"])
+st.sidebar.toggle("Mode présentation (grand écran)", key="big")
 c1, c2 = st.sidebar.columns(2)
 if c1.button("▶ Démarrer", use_container_width=True):
     if "stop" in ss:
@@ -38,7 +39,8 @@ def board():
         return
     snap, log = ss.tracker.snapshot()
     status = getattr(ss.tracker, "status", "Démo en cours" if mode.startswith("Démo") else "En cours")
-    st.markdown(board_html(snap, log, status, getattr(ss.tracker, "dropped", 0), ss.get("prev")),
+    st.markdown(board_html(snap, log, status, getattr(ss.tracker, "dropped", 0), ss.get("prev"),
+                big=ss.get("big", False)),
                 unsafe_allow_html=True)
     ss.prev = next_prev(snap, log)
     with st.expander("Journal détaillé des analyses"):
