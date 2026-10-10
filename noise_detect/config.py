@@ -33,3 +33,15 @@ SHORT_MIN_AVG_LOGPROB = -0.5
 
 # --- Langues autorisées (Whisper se trompe parfois : le darija détecté « albanais ») ---
 LANGUAGES = ["fr", "ar", "en"]     # ajouter ici une langue si le prof le demande
+
+# --- Découpage par phrase (détection d'activité vocale, algorithme de Safaa) ---
+BLOCK = 512                  # taille des blocs audio (~32 ms)
+VAD_MIN_THR = 0.015          # seuil minimal de détection de voix (RMS, échelle -1..1)
+VAD_FLOOR_MULT = 3.5         # seuil = 3,5 x bruit de fond estimé
+VAD_PREROLL_BLOCKS = 10      # ~0,3 s gardées avant le début détecté
+VAD_END_SILENCE_BLOCKS = 22  # ~0,7 s de silence = fin de phrase
+VAD_MAX_BLOCKS = 470         # ~15 s maximum par segment
+VAD_MIN_SEG_S = 0.3          # segments plus courts ignorés
+
+# --- Fusion Whisper + analyse acoustique ---
+MIN_WORDS_ACOUSTIC_BRUIT = 4  # si l'acoustique dit « bruit », il faut au moins 4 mots pour garder « information »

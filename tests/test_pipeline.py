@@ -1,0 +1,46 @@
+import numpy as np
+from noise_detect.classify import Transcript
+from noise_detect.pipeline import process_segment
+from noise_detect.stats import Tracker
+
+SR = 16000
+
+
+class Spk:
+    def identify(self, a):
+        return "H1", 0.9
+
+
+class Asr:
+    def __init__(self, t):
+        self.t = t
+
+    def transcribe(self, a):
+        return self.t
+
+
+def _run(audio, transcript):
+    tr = Tracker(["H1"])
+    assert process_segment(audio, tr, Spk(), Asr(transcript))
+    return tr.snapshot()[1][0]["type"]
+
+
+def _voice():
+    t = np.arange(2 * SR) / SR
+    v = sum(np.sin(2 * np.pi * 140 * k * t) / k for k in range(1, 12))
+    return (0.2 * v * 0.5 * (1 + np.sin(2 * np.pi * 4 * t))).astype(np.float32)
+
+
+def test_real_looking_speech_is_information():
+    assert _run(_voice(), Transcript("une vraie phrase ici", 0.1, -0.2, "fr")) == "information"
+
+
+def test_sustained_tone_without_words_is_a_scream():
+    t = np.arange(2 * SR) / SR
+    tone = (0.3 * np.sin(2 * np.pi * 900 * t)).astype(np.float32)
+    assert _run(tone, Transcript("", 1.0, -5.0, "fr")) == "cri"
+
+
+def test_short_invented_text_on_noise_is_noise():
+    noise = (0.3 * np.random.default_rng(0).standard_normal(2 * SR)).astype(np.float32)
+    assert _run(noise, Transcript("ok merci", 0.1, -0.2, "fr")) == "bruit"
