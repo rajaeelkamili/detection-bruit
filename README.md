@@ -79,13 +79,21 @@ Le micro d'un PC ne mesure pas des dB absolus. Il faut l'étalonner :
 
 ## 5. Comment les mesures sont calculées
 
-- Audio découpé en fenêtres de 3 s ; une fenêtre sous `SILENCE_DB` est du silence (ignorée).
-- Personne = locuteur dont le profil est le plus proche ; sinon « Inconnu ».
-- Information = parole reconnue par Whisper, fiable, d'au moins 3 mots ; sinon bruit.
-  **Hypothèse à faire valider par le professeur.**
-- Noise % + Information % = 100 % des fenêtres actives de la personne.
-- Pendant que Whisper traite une fenêtre, l'audio qui passe est perdu : pour la démo,
-  parler par tours.
+- Le micro est écouté en continu et l'audio est découpé en phrases (détection du
+  début et de la fin de parole). Les phrases sous `SILENCE_DB`
+  sont ignorées.
+- Pour chaque phrase : niveau en dB (étalonné), analyse acoustique parole / bruit / cri
+  (`dsp.py`), identification de la personne et transcription Whisper.
+- Décision :
+  - **Information** : parole reconnue de façon fiable, avec au moins 3 mots (2 mots
+    seulement si Whisper est très sûr) ;
+  - **Bruit** : le reste, y compris un texte court de moins de 4 mots quand l'analyse
+    acoustique juge que c'est du bruit (Whisper invente souvent du texte sur du bruit) ;
+  - **Cri** : son soutenu ou très aigu sans parole reconnue (badge orange).
+- Noise % (bruit + cri) + Information % = 100 % des phrases de la personne.
+- Si le traitement prend du retard, la plus ancienne phrase est abandonnée ; le
+  compteur « abandonnées » est affiché dans le tableau de bord.
+- **Hypothèse à faire valider par le professeur** : la définition d'« information ».
 
 ## 6. Fichiers
 
@@ -98,6 +106,8 @@ Le micro d'un PC ne mesure pas des dB absolus. Il faut l'étalonner :
 | `noise_detect/asr.py` | Transcription Whisper |
 | `noise_detect/classify.py` | Règle information / bruit |
 | `noise_detect/pipeline.py` | Chaîne complète + mode Démo |
+| `noise_detect/segmenter.py` | Découpage de l'audio en phrases |
+| `noise_detect/dsp.py` | Analyse acoustique parole / bruit / cri |
 | `test_asr.py`, `test_id.py`, `mic_test.py`, `calibrate.py` | Scripts de test |
 | `tests/` | Tests automatiques (`python -m pytest tests`) |
 
