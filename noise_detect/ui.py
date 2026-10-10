@@ -68,7 +68,7 @@ CSS = """
 table.log {width:100%; border-collapse:collapse; font-size:.88rem;}
 table.log th, table.log td {text-align:left; padding:6px 10px; border-bottom:1px solid rgba(128,128,128,.25);}
 .badge {padding:2px 10px; border-radius:999px; font-size:.75rem; font-weight:700; color:#fff;}
-.b-info {background:#2f6fdf;} .b-bruit {background:#e0524d;}
+.b-info {background:#2f6fdf;} .b-bruit {background:#e0524d;} .b-cri {background:#f0a020;}
 """
 
 
@@ -164,7 +164,7 @@ def _timeline(snap, log, n=30):
         cells = ""
         for e in entries:
             if e["personne"] == name:
-                cls = "cell on" + (" noise" if e["type"] == "bruit" else "")
+                cls = "cell on" + (" noise" if e["type"] != "information" else "")
                 tip = html.escape(f'{name} · {e["dB"]} dB · {e["type"]}')
                 cells += f'<div class="{cls}" title="{tip}"></div>'
             else:
@@ -180,7 +180,7 @@ def log_table(log, limit=15):
         return "<p>Aucune analyse pour l'instant.</p>"
     rows = ""
     for r in log[:limit]:
-        badge = "b-info" if r["type"] == "information" else "b-bruit"
+        badge = {"information": "b-info", "cri": "b-cri"}.get(r["type"], "b-bruit")
         rows += (f'<tr><td>{html.escape(str(r["personne"]))}</td><td>{r["dB"]}</td>'
                  f'<td><span class="badge {badge}">{html.escape(r["type"])}</span></td>'
                  f'<td>{html.escape(str(r["langue"]))}</td>'

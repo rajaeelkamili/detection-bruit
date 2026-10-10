@@ -1,16 +1,19 @@
 import queue
 import random
+import threading
 import time
 
 import numpy as np
 
 from . import config as C
+from . import dsp
 from .classify import classify
 from .levels import to_db
+from .segmenter import Segmenter
 
 
 class Windower:
-    """Découpe un flux audio continu en fenêtres de n échantillons."""
+    """Découpe un flux audio continu en fenêtres de n échantillons (ancienne méthode)."""
 
     def __init__(self, n):
         self.n = n
@@ -25,53 +28,79 @@ class Windower:
         return out
 
 
-def process_window(audio, tracker, spk, asr):
-    """Traite une fenêtre audio. Retourne True si elle a été comptée."""
+def process_segment(audio, tracker, spk, asr):
+    """Traite une phrase : dB, analyse acoustique, qui parle, transcription, décision.
+    Retourne True si le segment a été compté."""
     db = to_db(audio)
     if db < C.SILENCE_DB:
         return False
+    acoustic = dsp.decide(dsp.analyze(audio))          # 'bruit' | 'cri' | 'parole?'
     who, _ = spk.identify(audio)
     t = asr.transcribe(audio)
-    tracker.add(who, db, classify(t), t.text, t.language)
+    label = classify(t)
+    words = len(t.text.split())
+    if acoustic == "bruit" and label == "information" and words < C.MIN_WORDS_ACOUSTIC_BRUIT:
+        label = "bruit"                                 # texte court inventé sur du bruit
+    elif acoustic == "cri" and label != "information":
+        label = "cri"                                   # son soutenu / cri sans parole
+    tracker.add(who, db, label, t.text, t.language)
     return True
 
 
+process_window = process_segment                        # ancien nom, conservé
+
+
 def _run_mic(tracker, stop_event):
-    """Capture continue du micro + traitement en parallèle (aucune perte d'audio
-    tant que le PC suit ; si la file déborde, la plus ancienne fenêtre est
-    abandonnée et comptée dans tracker.dropped)."""
+    """Capture continue + découpage par phrase + traitement en parallèle.
+    Si le traitement prend du retard, la plus ancienne phrase est abandonnée
+    (compteur tracker.dropped)."""
     import sounddevice as sd
     from .asr import ASR
     from .speakers import SpeakerID
 
     tracker.status = "Chargement des modèles (1er lancement : plusieurs minutes)..."
-    spk, asr = SpeakerID(), ASR()          # chargement des modèles avant d'écouter
+    spk, asr = SpeakerID(), ASR()
     tracker.status = "Écoute en cours"
-    n = int(C.WINDOW_S * C.SAMPLE_RATE)
-    q = queue.Queue(maxsize=C.QUEUE_MAX)
-    windower = Windower(n)
     tracker.dropped = 0
+    audio_q = queue.Queue()
+    seg_q = queue.Queue(maxsize=C.QUEUE_MAX)
 
     def on_audio(indata, frames, time_info, status):
-        for win in windower.push(indata[:, 0]):
-            try:
-                q.put_nowait(win)
-            except queue.Full:
-                try:
-                    q.get_nowait()          # on abandonne la plus ancienne
-                except queue.Empty:
-                    pass
-                q.put_nowait(win)
-                tracker.dropped += 1
+        audio_q.put(indata[:, 0].copy())
 
-    with sd.InputStream(samplerate=C.SAMPLE_RATE, channels=1, dtype="float32",
-                        blocksize=1024, callback=on_audio):
+    def worker():
         while not stop_event.is_set():
             try:
-                win = q.get(timeout=0.5)
+                seg = seg_q.get(timeout=0.5)
             except queue.Empty:
                 continue
-            process_window(win, tracker, spk, asr)
+            try:
+                process_segment(seg, tracker, spk, asr)
+                tracker.status = "Écoute en cours"
+            except Exception as e:                      # un segment raté ne doit pas tout arrêter
+                tracker.status = f"ERREUR (segment ignoré) : {type(e).__name__} : {e}"
+
+    threading.Thread(target=worker, daemon=True).start()
+    segmenter = Segmenter()
+    with sd.InputStream(samplerate=C.SAMPLE_RATE, channels=1, dtype="float32",
+                        blocksize=C.BLOCK, callback=on_audio):
+        while not stop_event.is_set():
+            try:
+                block = audio_q.get(timeout=0.5)
+            except queue.Empty:
+                continue
+            done, tracker.speaking = segmenter.push(block)
+            if done is not None:
+                try:
+                    seg_q.put_nowait(done)
+                except queue.Full:
+                    try:
+                        seg_q.get_nowait()              # on abandonne la plus ancienne
+                    except queue.Empty:
+                        pass
+                    seg_q.put_nowait(done)
+                    tracker.dropped += 1
+
 
 def run_mic(tracker, stop_event):
     try:
@@ -79,7 +108,8 @@ def run_mic(tracker, stop_event):
     except Exception as e:
         tracker.status = f"ERREUR : {type(e).__name__} : {e}"
         raise
-    
+
+
 def run_demo(tracker, stop_event):
     """Données simulées : permet de développer le tableau de bord sans micro."""
     texts = ["Bonjour tout le monde, on commence la réunion", "", "هذا مثال بسيط للتجربة", "hmm"]
