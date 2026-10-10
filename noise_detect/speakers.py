@@ -56,11 +56,15 @@ class SpeakerID:
         np.save(os.path.join(PROFILE_DIR, f"{name}.npy"), e)
         self.profiles[name] = e
 
+    def scores(self, audio):
+        """Similarité de l'audio avec chaque profil enregistré : {nom: score}."""
+        e = self.embed(audio)
+        return {n: float(np.dot(e, p)) for n, p in self.profiles.items()}   # embeddings normalisés
+
     def identify(self, audio):
         """Retourne (nom, score). 'Inconnu' si sous le seuil."""
         if not self.profiles:
             return "Inconnu", 0.0
-        e = self.embed(audio)
-        best = max(self.profiles.items(), key=lambda kv: float(np.dot(e, kv[1])))
-        score = float(np.dot(e, best[1]))   # embeddings déjà normalisés
-        return (best[0] if score >= C.SIM_THRESHOLD else "Inconnu"), score
+        s = self.scores(audio)
+        best = max(s, key=s.get)
+        return (best if s[best] >= C.SIM_THRESHOLD else "Inconnu"), s[best]
