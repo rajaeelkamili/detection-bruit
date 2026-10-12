@@ -68,6 +68,7 @@ class DiagGMM:
 
 
 class GmmSpeakerID:
+    name = "gmm"
     default_threshold = property(lambda self: C.GMM_ACCEPT_OFFSET)
 
     def __init__(self):

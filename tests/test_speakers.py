@@ -20,3 +20,15 @@ def test_prep_raises_quiet_audio_but_never_lowers_loud_audio():
     assert 0.02 < float(np.sqrt(np.mean(prep(quiet) ** 2))) < 0.05   # ~ -30 dBFS
     loud = np.full(16000, 0.5, dtype=np.float32)
     assert np.allclose(prep(loud), loud)
+
+
+def test_falls_back_to_gmm_when_torch_is_blocked(monkeypatch):
+    import noise_detect.speakers as sp
+
+    class Blocked:
+        def __init__(self):
+            raise OSError("[WinError 4551] An Application Control policy has blocked this file")
+
+    monkeypatch.setattr(sp.C, "SPEAKER_BACKEND", "resemblyzer")
+    monkeypatch.setattr(sp, "SpeakerID", Blocked)
+    assert sp.make_speaker_id().name == "gmm"
