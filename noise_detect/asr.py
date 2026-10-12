@@ -16,7 +16,16 @@ class ASR:
     def __init__(self):
         stub_av()                              # contourne `av` si Windows le bloque
         from faster_whisper import WhisperModel
-        self.model = WhisperModel(C.WHISPER_MODEL, device="cpu", compute_type="int8")
+        last = None
+        # Si la mémoire manque (« mkl_malloc: failed to allocate memory »), on essaie un modèle plus petit
+        for name in dict.fromkeys([C.WHISPER_MODEL, "base", "tiny"]):
+            try:
+                self.model = WhisperModel(name, device="cpu", compute_type="int8")
+                self.model_name = name
+                return
+            except RuntimeError as e:
+                last = e
+        raise last
 
     def _language(self, audio):
         """Langue choisie parmi C.LANGUAGES (évite « albanais » pour du darija)."""

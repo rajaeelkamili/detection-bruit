@@ -44,3 +44,41 @@ def test_sustained_tone_without_words_is_a_scream():
 def test_short_invented_text_on_noise_is_noise():
     noise = (0.3 * np.random.default_rng(0).standard_normal(2 * SR)).astype(np.float32)
     assert _run(noise, Transcript("ok merci", 0.1, -0.2, "fr")) == "bruit"
+
+
+def test_whisper_is_loaded_only_once_even_if_started_twice(monkeypatch):
+    import noise_detect.asr as asr_mod
+    import noise_detect.pipeline as pl
+    import noise_detect.speakers as sp
+    loads = []
+
+    class FakeASR:
+        def __init__(self):
+            loads.append(1)
+
+    monkeypatch.setattr(asr_mod, "ASR", FakeASR)
+    monkeypatch.setattr(sp, "make_speaker_id", lambda: "spk")
+    monkeypatch.setattr(pl, "_ASR_CACHE", {})
+    a = pl._load_models()
+    b = pl._load_models()
+    assert len(loads) == 1 and a[1] is b[1] and a[0] == "spk"
+
+
+def test_asr_falls_back_to_smaller_model_when_memory_is_short(monkeypatch):
+    import sys
+    import types
+    import noise_detect.asr as asr_mod
+    tried = []
+
+    class FakeWhisper:
+        def __init__(self, name, **kw):
+            tried.append(name)
+            if name == "small":
+                raise RuntimeError("mkl_malloc: failed to allocate memory")
+
+    fake = types.ModuleType("faster_whisper")
+    fake.WhisperModel = FakeWhisper
+    monkeypatch.setitem(sys.modules, "faster_whisper", fake)
+    monkeypatch.setattr(asr_mod.C, "WHISPER_MODEL", "small")
+    a = asr_mod.ASR()
+    assert tried == ["small", "base"] and a.model_name == "base"
