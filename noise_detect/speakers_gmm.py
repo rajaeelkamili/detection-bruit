@@ -1,9 +1,9 @@
-"""Identification des voix par MFCC + GMM (méthode de Safaa), en numpy pur.
+"""Identification des voix par MFCC + GMM , en numpy pur.
 
 Aucune dépendance à torch ni scikit-learn : fonctionne sur les PC où Windows bloque
 ces bibliothèques. Mêmes méthodes que SpeakerID (speakers.py) : enroll, scores, identify.
-Le score d'une personne = log-vraisemblance moyenne - son seuil de rejet propre ;
-une voix est acceptée si ce score est >= GMM_ACCEPT_OFFSET (0 par défaut)."""
+Une voix est acceptée si son meilleur profil dépasse la moyenne des autres d'au moins
+GMM_ACCEPT_OFFSET (à régler avec test_identification.py)."""
 import os
 
 import numpy as np
@@ -91,13 +91,31 @@ class GmmSpeakerID:
         np.savez(os.path.join(PROFILE_DIR, f"{name}.gmm.npz"),
                  w=gmm.w, means=gmm.means, var=gmm.var, thr=thr)
         self.profiles[name] = {"gmm": gmm, "thr": thr}
+        return {"images": len(X), "seuil": thr}
+
+    def raw(self, audio):
+        """Log-vraisemblance moyenne de l'audio sous chaque profil, ou None si trop court."""
+        feats = dsp.mfcc(np.asarray(audio, dtype=np.float32))
+        if len(feats) < 20:
+            return None
+        return {n: p["gmm"].score(feats) for n, p in self.profiles.items()}
 
     def scores(self, audio):
-        """{nom: log-vraisemblance moyenne - seuil propre de la personne}."""
-        feats = dsp.mfcc(np.asarray(audio, dtype=np.float32))
-        if len(feats) < 20:                     # trop court pour décider
+        """Score de chaque personne = avantage sur la moyenne des AUTRES profils (rapport de
+        vraisemblance). Le meilleur profil est celui de plus forte vraisemblance, comme en GMM
+        classique ; comparer à la moyenne des autres évite qu'un profil « large » (qui donne de
+        bons scores à tout, bruit compris) l'emporte. Si la voix ne ressemble à personne
+        (vraisemblance sous le seuil propre du meilleur profil), tous les scores sont à -50."""
+        raw = self.raw(audio)
+        if raw is None:                         # trop court pour décider
             return {n: -99.0 for n in self.profiles}
-        return {n: p["gmm"].score(feats) - p["thr"] for n, p in self.profiles.items()}
+        names = list(raw)
+        best = max(raw, key=raw.get)
+        if raw[best] < self.profiles[best]["thr"]:
+            return {n: -50.0 for n in names}
+        if len(names) == 1:
+            return {best: raw[best] - self.profiles[best]["thr"] + C.GMM_ACCEPT_OFFSET}
+        return {n: raw[n] - float(np.mean([raw[m] for m in names if m != n])) for n in names}
 
     def identify(self, audio):
         if not self.profiles:

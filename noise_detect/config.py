@@ -53,4 +53,4 @@ MIN_WORDS_ACOUSTIC_BRUIT = 4  # si l'acoustique dit « bruit », il faut au moin
 import os
 SPEAKER_BACKEND = os.environ.get("SPEAKER_BACKEND", "resemblyzer")
 GMM_COMPONENTS = 8
-GMM_ACCEPT_OFFSET = 0.0      # moteur gmm : accepter si (score - seuil propre de la personne) >= ce décalage
+GMM_ACCEPT_OFFSET = 1.0      # moteur gmm : avantage minimal du meilleur profil sur la moyenne des autres
