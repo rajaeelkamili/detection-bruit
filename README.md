@@ -66,6 +66,10 @@ Ne jamais envoyer `.venv/` ni les fichiers `profiles/*.npy` (déjà dans `.gitig
 5. Lancer `streamlit run app.py`, choisir « Micro », Démarrer.
    Le premier lancement télécharge le modèle Whisper (connexion Internet, plusieurs minutes).
 
+Pour tester sur un autre PC sans réenregistrer : `git pull`, puis
+`Copy-Item profils_equipe\*.gmm.npz profiles\` (moteur `gmm`). Les scores sont moins
+fiables qu'avec des profils enregistrés sur le PC de la démo : le jour J, réenregistrer sur place.
+
 ## 4. Étalonnage du niveau en dB
 
 Le micro d'un PC ne mesure pas des dB absolus. Il faut l'étalonner :
