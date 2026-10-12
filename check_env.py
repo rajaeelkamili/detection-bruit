@@ -5,8 +5,13 @@ from noise_detect.speakers import _stub_webrtcvad
 
 _stub_webrtcvad()
 print("av bloqué -> remplacé par un module vide" if stub_av() else "av : OK")
-checks = ["numpy", "scipy", "sounddevice", "streamlit", "torch", "ctranslate2",
-          "tokenizers", "onnxruntime", "huggingface_hub", "faster_whisper", "resemblyzer"]
+from noise_detect import config as C
+
+checks = ["numpy", "scipy", "sounddevice", "streamlit", "ctranslate2",
+          "tokenizers", "onnxruntime", "huggingface_hub", "faster_whisper"]
+if C.SPEAKER_BACKEND != "gmm":          # torch et resemblyzer ne servent qu'au moteur « resemblyzer »
+    checks += ["torch", "resemblyzer"]
+print(f"Moteur d'identification : {C.SPEAKER_BACKEND}")
 ko = []
 for name in checks:
     try:

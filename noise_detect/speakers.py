@@ -37,6 +37,7 @@ def prep(audio, target_dbfs=-30.0):
 
 
 class SpeakerID:
+    default_threshold = property(lambda self: C.SIM_THRESHOLD)
     def __init__(self):
         _stub_webrtcvad()
         from resemblyzer import VoiceEncoder  # import tardif (lourd)
@@ -68,3 +69,12 @@ class SpeakerID:
         s = self.scores(audio)
         best = max(s, key=s.get)
         return (best if s[best] >= C.SIM_THRESHOLD else "Inconnu"), s[best]
+
+
+
+def make_speaker_id():
+    """Choisit le moteur d'identification : config.SPEAKER_BACKEND ('resemblyzer' ou 'gmm')."""
+    if C.SPEAKER_BACKEND == "gmm":
+        from .speakers_gmm import GmmSpeakerID
+        return GmmSpeakerID()
+    return SpeakerID()

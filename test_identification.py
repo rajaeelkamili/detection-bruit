@@ -82,9 +82,9 @@ def main():
     args = ap.parse_args()
 
     import sounddevice as sd
-    from noise_detect.speakers import SpeakerID
+    from noise_detect.speakers import make_speaker_id
 
-    spk = SpeakerID()
+    spk = make_speaker_id()
     missing = [n for n in C.SPEAKERS if n not in spk.profiles]
     if missing:
         print("Profils manquants :", ", ".join(missing),
@@ -107,12 +107,12 @@ def main():
                          channels=1, dtype="float32")
             sd.wait()
             sc = spk.scores(rec[:, 0])
-            pred = predict(sc, C.SIM_THRESHOLD)
+            pred = predict(sc, spk.default_threshold)
             txt = "  ".join(f"{a}={b:.2f}" for a, b in sc.items())
             print(f"    -> reconnu : {pred:10s} {'OK' if pred == true else '<<< ECART'}   [{txt}]")
             trials.append({"true": true, "scores": sc})
 
-    thr0 = C.SIM_THRESHOLD
+    thr0 = spk.default_threshold
     print("\n" + "=" * 62 + f"\nMATRICE DE CONFUSION (seuil actuel {thr0})\n" + "=" * 62)
     labels = names + [UNKNOWN]
     m = confusion(trials, names, thr0)
@@ -131,7 +131,7 @@ def main():
     bt = best_threshold(trials)
     if bt:
         thr, frr, far = bt
-        print(f"\nSEUIL CONSEILLÉ : SIM_THRESHOLD = {thr:.2f}"
+        print(f"\nSEUIL CONSEILLÉ : {'GMM_ACCEPT_OFFSET' if C.SPEAKER_BACKEND == 'gmm' else 'SIM_THRESHOLD'} = {thr:.2f}"
               f"  (bonnes voix refusées : {frr:.0%}, mauvaises acceptées : {far:.0%})")
     with open("resultats_identification.csv", "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f, delimiter=";")

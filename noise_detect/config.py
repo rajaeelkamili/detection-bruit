@@ -45,3 +45,12 @@ VAD_MIN_SEG_S = 0.3          # segments plus courts ignorés
 
 # --- Fusion Whisper + analyse acoustique ---
 MIN_WORDS_ACOUSTIC_BRUIT = 4  # si l'acoustique dit « bruit », il faut au moins 4 mots pour garder « information »
+
+
+# --- Moteur d'identification des voix ---------------------------------------
+# "resemblyzer" (réseau de neurones, nécessite torch) ou "gmm" (MFCC + GMM de Safaa, sans torch).
+# Se choisit par PC, sans modifier le code :  $env:SPEAKER_BACKEND = "gmm"   (PowerShell)
+import os
+SPEAKER_BACKEND = os.environ.get("SPEAKER_BACKEND", "resemblyzer")
+GMM_COMPONENTS = 8
+GMM_ACCEPT_OFFSET = 0.0      # moteur gmm : accepter si (score - seuil propre de la personne) >= ce décalage
