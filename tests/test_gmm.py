@@ -28,14 +28,16 @@ def _enroll_audio(f0, formants, seed):
 
 
 def test_numpy_gmm_matches_sklearn():
-    sk = pytest.importorskip("sklearn.mixture")
+    try:
+        from sklearn.mixture import GaussianMixture
+    except Exception:                      # scikit-learn absent, ou bloqué par Windows (DLL)
+        pytest.skip("scikit-learn indisponible sur cette machine")
     rng = np.random.default_rng(1)
     X = np.vstack([rng.normal(m, s, (300, 20)) for m, s in [(0, 1), (3, .5), (-2, 2)]])
     mine = sg.DiagGMM(8).fit(X)
-    ref = sk.GaussianMixture(8, covariance_type="diag", max_iter=150, reg_covar=1e-3, random_state=0).fit(X)
+    ref = GaussianMixture(8, covariance_type="diag", max_iter=150, reg_covar=1e-3, random_state=0).fit(X)
     assert abs(mine.score(X) - ref.score(X)) < 1.0
     assert mine.score(rng.normal(8, 1, (100, 20))) < mine.score(X) - 50     # voix étrangère : bien plus bas
-
 
 def test_enroll_identify_and_reject(tmp_path, monkeypatch):
     monkeypatch.setattr(sg, "PROFILE_DIR", str(tmp_path))
