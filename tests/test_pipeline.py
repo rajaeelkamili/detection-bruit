@@ -82,3 +82,10 @@ def test_asr_falls_back_to_smaller_model_when_memory_is_short(monkeypatch):
     monkeypatch.setattr(asr_mod.C, "WHISPER_MODEL", "small")
     a = asr_mod.ASR()
     assert tried == ["small", "base"] and a.model_name == "base"
+
+
+def test_noise_is_not_attributed_to_anyone():
+    noise = (0.3 * np.random.default_rng(0).standard_normal(2 * SR)).astype(np.float32)
+    tr = Tracker(["H1"])
+    process_segment(noise, tr, Spk(), Asr(Transcript("", 1.0, -5.0, "fr")))
+    assert tr.snapshot()[1][0]["personne"] == "Inconnu"

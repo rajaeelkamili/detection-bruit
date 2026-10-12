@@ -32,7 +32,9 @@ class FakeASR:
 
 def test_pipeline_counts_and_ignores_silence():
     tr = Tracker(["H1", "H2"])
-    loud = np.random.uniform(-0.1, 0.1, 48000).astype("float32")
+    tt = np.arange(48000) / 16000
+    voice = sum(np.sin(2 * np.pi * 140 * k * tt) / k for k in range(1, 12))
+    loud = (0.2 * voice * 0.5 * (1 + np.sin(2 * np.pi * 4 * tt))).astype("float32")   # voix synthétique
     assert process_window(loud, tr, FakeSpk(), FakeASR())
     assert not process_window(np.zeros(48000, "float32"), tr, FakeSpk(), FakeASR())
     snap, _ = tr.snapshot()

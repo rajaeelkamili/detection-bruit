@@ -79,6 +79,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=5, help="essais par personne")
     ap.add_argument("--duree", type=float, default=4.0, help="durée d'un essai (s)")
+    ap.add_argument("--qui", nargs="+", help="seulement ces personnes sont présentes (ex. --qui Rajae)")
     args = ap.parse_args()
 
     import sounddevice as sd
@@ -91,7 +92,8 @@ def main():
               "\n-> python -m noise_detect.enroll <Prénom> pour chacune, puis relancez.")
         return
     names = list(C.SPEAKERS)
-    plan = ([(n, f"{n} parle", args.n) for n in names]
+    present = [n for n in names if not args.qui or n in args.qui]
+    plan = ([(n, f"{n} parle", args.n) for n in present]
             + [(UNKNOWN, "VOIX NON ENREGISTRÉE : vidéo/podcast, ou une personne extérieure au groupe", 4),
                (UNKNOWN, "BRUIT : claquements de mains, table, chaise (personne ne parle)", 2)])
     trials, k = [], 0

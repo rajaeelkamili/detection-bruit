@@ -35,7 +35,7 @@ def process_segment(audio, tracker, spk, asr):
     if db < C.SILENCE_DB:
         return False
     acoustic = dsp.decide(dsp.analyze(audio))          # 'bruit' | 'cri' | 'parole?'
-    who, _ = spk.identify(audio)
+    who = "Inconnu" if acoustic == "bruit" else spk.identify(audio)[0]   # un bruit n'a pas de voix à identifier
     t = asr.transcribe(audio)
     label = classify(t)
     words = len(t.text.split())
