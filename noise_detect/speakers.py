@@ -37,6 +37,7 @@ def prep(audio, target_dbfs=-30.0):
 
 
 class SpeakerID:
+    name = "resemblyzer"
     default_threshold = property(lambda self: C.SIM_THRESHOLD)
     def __init__(self):
         _stub_webrtcvad()
@@ -73,8 +74,12 @@ class SpeakerID:
 
 
 def make_speaker_id():
-    """Choisit le moteur d'identification : config.SPEAKER_BACKEND ('resemblyzer' ou 'gmm')."""
+    """Choisit le moteur d'identification : config.SPEAKER_BACKEND ('resemblyzer' ou 'gmm').
+    Si torch est bloqué par Windows, repli automatique sur le moteur 'gmm'."""
+    from .speakers_gmm import GmmSpeakerID
     if C.SPEAKER_BACKEND == "gmm":
-        from .speakers_gmm import GmmSpeakerID
         return GmmSpeakerID()
-    return SpeakerID()
+    try:
+        return SpeakerID()
+    except (ImportError, OSError):              # ex. torch bloqué (WinError 4551)
+        return GmmSpeakerID()

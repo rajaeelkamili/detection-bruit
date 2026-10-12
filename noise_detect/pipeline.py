@@ -71,7 +71,8 @@ def _run_mic(tracker, stop_event):
 
     tracker.status = "Chargement des modèles (1er lancement : plusieurs minutes)..."
     spk, asr = _load_models()
-    tracker.status = "Écoute en cours"
+    ready = f"Écoute en cours · voix : {spk.name} · Whisper {asr.model_name}"
+    tracker.status = ready
     if stop_event.is_set():                     # un autre démarrage a pris la suite
         return
     tracker.dropped = 0
@@ -89,7 +90,7 @@ def _run_mic(tracker, stop_event):
                 continue
             try:
                 process_segment(seg, tracker, spk, asr)
-                tracker.status = "Écoute en cours"
+                tracker.status = ready
             except Exception as e:                      # un segment raté ne doit pas tout arrêter
                 tracker.status = f"ERREUR (segment ignoré) : {type(e).__name__} : {e}"
 
