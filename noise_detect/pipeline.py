@@ -49,18 +49,31 @@ def process_segment(audio, tracker, spk, asr):
 
 process_window = process_segment                        # ancien nom, conservé
 
+_ASR_CACHE = {}
+_LOAD_LOCK = threading.Lock()
 
+
+def _load_models():
+    """Whisper n'est chargé qu'une fois, même si on clique plusieurs fois sur Démarrer
+    (évite « failed to allocate memory »). Les profils vocaux sont relus à chaque démarrage."""
+    from . import asr as asr_mod
+    from .speakers import make_speaker_id
+    with _LOAD_LOCK:
+        if "asr" not in _ASR_CACHE:
+            _ASR_CACHE["asr"] = asr_mod.ASR()
+        return make_speaker_id(), _ASR_CACHE["asr"]
+    
 def _run_mic(tracker, stop_event):
     """Capture continue + découpage par phrase + traitement en parallèle.
     Si le traitement prend du retard, la plus ancienne phrase est abandonnée
     (compteur tracker.dropped)."""
     import sounddevice as sd
-    from .asr import ASR
-    from .speakers import make_speaker_id
 
     tracker.status = "Chargement des modèles (1er lancement : plusieurs minutes)..."
-    spk, asr = make_speaker_id(), ASR()
+    spk, asr = _load_models()
     tracker.status = "Écoute en cours"
+    if stop_event.is_set():                     # un autre démarrage a pris la suite
+        return
     tracker.dropped = 0
     audio_q = queue.Queue()
     seg_q = queue.Queue(maxsize=C.QUEUE_MAX)
