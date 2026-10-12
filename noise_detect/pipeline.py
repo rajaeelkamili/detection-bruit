@@ -56,10 +56,10 @@ def _run_mic(tracker, stop_event):
     (compteur tracker.dropped)."""
     import sounddevice as sd
     from .asr import ASR
-    from .speakers import SpeakerID
+    from .speakers import make_speaker_id
 
     tracker.status = "Chargement des modèles (1er lancement : plusieurs minutes)..."
-    spk, asr = SpeakerID(), ASR()
+    spk, asr = make_speaker_id(), ASR()
     tracker.status = "Écoute en cours"
     tracker.dropped = 0
     audio_q = queue.Queue()

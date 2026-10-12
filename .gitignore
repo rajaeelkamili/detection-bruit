@@ -4,3 +4,4 @@ profiles/*.npy
 .pytest_cache/
 resultats_asr.csv
 resultats_identification.csv
+profiles/*.npz
