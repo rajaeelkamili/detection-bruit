@@ -1,0 +1,223 @@
+# Vocabulaire du cours : un terme par ligne (français, anglais, arabe, darija).
+# Une phrase est de l'« information » si elle contient au moins MIN_TOPIC_HITS de ces termes
+# (ou des mots du sujet saisi dans le tableau de bord). Lignes vides et # ignorées.
+# Ajoutez les mots de VOTRE cours : plus la liste est riche, meilleure est la décision.
+
+# --- IoT, objets connectés
+iot
+internet des objets
+objet connecté
+objets connectés
+connecté
+capteur
+actionneur
+capteurs
+actionneurs
+sensor
+actuator
+analogique
+numérique
+digital
+analog
+microcontrôleur
+microcontroller
+firmware
+esp32
+esp 32
+esp8266
+esp 8266
+nodemcu
+node mcu
+arduino
+gpio
+broche
+carte
+module
+wifi
+wi fi
+bluetooth
+zigbee
+lora
+lorawan
+sigfox
+rfid
+nfc
+réseau
+protocole
+mqtt
+http
+cloud
+cloud computing
+dashboard
+tableau de bord
+kpi
+python
+programmation
+code
+algorithme
+
+# --- électronique
+tension
+courant
+résistance
+résistances
+transistor
+diode
+led
+condensateur
+relais
+relay
+contacteur
+disjoncteur
+différentiel
+fuite
+alimentation
+batterie
+autonomie
+consommation
+veille
+mah
+volt
+ampère
+ohm
+watt
+puissance
+énergie
+circuit
+breadboard
+plaque d'essai
+lm35
+ldr
+photorésistance
+température
+humidité
+capteur de température
+2n2222
+
+# --- traitement du signal, son, bruit
+signal
+signaux
+son
+sonore
+bruit
+décibel
+décibels
+db
+niveau sonore
+sonomètre
+micro
+microphone
+fréquence
+échantillonnage
+échantillon
+quantification
+codage
+shannon
+adc
+dac
+cna
+can
+convertisseur
+bit
+bits
+binaire
+débit
+spectre
+mfcc
+transcription
+parole
+voix
+empreinte vocale
+locuteur
+whisper
+vosk
+détection
+détecter
+mesure
+mesurer
+seuil
+amplitude
+période
+fréquence d'échantillonnage
+
+# --- projet / cours
+projet
+livrable
+démonstration
+démo
+système
+application
+interface
+base de données
+donnée
+données
+intelligence artificielle
+machine learning
+modèle
+
+# --- English
+signal
+noise
+sampling
+frequency
+voltage
+current
+resistor
+battery
+network
+sensor
+threshold
+speaker
+voice
+
+# --- العربية
+إنترنت الأشياء
+انترنت الاشياء
+مستشعر
+مستشعرات
+حساس
+حساسات
+كابتور
+الكابتور
+كابتورات
+إشارة
+اشارة
+إشارات
+تردد
+ترددات
+عينات
+أخذ العينات
+تكميم
+ترميز
+رقمي
+تناظري
+أنالوجيك
+نوميريك
+ديسيبل
+ضجيج
+ضوضاء
+صوت
+صوتي
+ميكروفون
+ميكرو
+جهد
+تيار
+مقاومة
+ترانزستور
+ديود
+ريلي
+مرحل
+بطارية
+استهلاك
+طاقة
+شبكة
+واي فاي
+بلوتوث
+برمجة
+بايثون
+مشروع
+نظام
+تطبيق
+معالج
+قياس
+عتبة

@@ -12,13 +12,14 @@ class Tracker:
         self.info = defaultdict(int)
         self.noise = defaultdict(int)
         self.log = deque(maxlen=50)
+        self.topic_text = ""                    # sujet du moment (saisi dans le tableau de bord)
 
-    def add(self, speaker, db, label, text="", lang="?"):
+    def add(self, speaker, db, label, text="", lang="?", note=""):
         with self.lock:
             self.db[speaker].append(db)
             (self.info if label == "information" else self.noise)[speaker] += 1
             self.log.appendleft({"personne": speaker, "dB": round(db, 1),
-                                 "type": label, "langue": lang, "texte": text})
+                                 "type": label, "langue": lang, "texte": text, "note": note})
 
     def snapshot(self):
         with self.lock:

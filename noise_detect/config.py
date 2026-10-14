@@ -55,3 +55,7 @@ SPEAKER_BACKEND = os.environ.get("SPEAKER_BACKEND", "resemblyzer")
 GMM_COMPONENTS = 8
 GMM_ACCEPT_OFFSET = 1.5      # moteur gmm : avantage minimal du meilleur profil sur la moyenne des autres (provisoire)
 GMM_ABS_SLACK = 3.0          # moteur gmm : tolérance sur le seuil propre (évite de rejeter une vraie voix un peu différente)
+
+# --- Pertinence par rapport au sujet du cours (définition du professeur) ---
+TOPIC_FILTER = True          # False : toute parole fiable compte comme « information » (ancienne règle)
+MIN_TOPIC_HITS = 1           # nombre minimal de termes du cours dans la phrase

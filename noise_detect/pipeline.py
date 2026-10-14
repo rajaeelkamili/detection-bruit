@@ -7,6 +7,7 @@ import numpy as np
 
 from . import config as C
 from . import dsp
+from . import relevance
 from .classify import classify
 from .levels import to_db
 from .segmenter import Segmenter
@@ -43,7 +44,13 @@ def process_segment(audio, tracker, spk, asr):
         label = "bruit"                                 # texte court inventé sur du bruit
     elif acoustic == "cri" and label != "information":
         label = "cri"                                   # son soutenu / cri sans parole
-    tracker.add(who, db, label, t.text, t.language)
+    note = ""
+    if label == "information" and C.TOPIC_FILTER:       # parole fiable : est-ce dans le sujet du cours ?
+        hits, matched = relevance.topic_hits(t.text, getattr(tracker, "topic_text", ""))
+        note = ", ".join(matched[:4])
+        if hits < C.MIN_TOPIC_HITS:
+            label = "bavardage"                         # parole sans rapport avec le cours = bruit
+    tracker.add(who, db, label, t.text, t.language, note)
     return True
 
 

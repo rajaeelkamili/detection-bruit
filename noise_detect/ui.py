@@ -68,7 +68,7 @@ CSS = """
 table.log {width:100%; border-collapse:collapse; font-size:.88rem;}
 table.log th, table.log td {text-align:left; padding:6px 10px; border-bottom:1px solid rgba(128,128,128,.25);}
 .badge {padding:2px 10px; border-radius:999px; font-size:.75rem; font-weight:700; color:#fff;}
-.b-info {background:#2f6fdf;} .b-bruit {background:#e0524d;} .b-cri {background:#f0a020;}
+.b-info {background:#2f6fdf;} .b-bruit {background:#e0524d;} .b-cri {background:#f0a020;} .b-bav {background:#8a63d2;}
 """
 
 
@@ -180,13 +180,14 @@ def log_table(log, limit=15):
         return "<p>Aucune analyse pour l'instant.</p>"
     rows = ""
     for r in log[:limit]:
-        badge = {"information": "b-info", "cri": "b-cri"}.get(r["type"], "b-bruit")
+        badge = {"information": "b-info", "cri": "b-cri", "bavardage": "b-bav"}.get(r["type"], "b-bruit")
         rows += (f'<tr><td>{html.escape(str(r["personne"]))}</td><td>{r["dB"]}</td>'
                  f'<td><span class="badge {badge}">{html.escape(r["type"])}</span></td>'
                  f'<td>{html.escape(str(r["langue"]))}</td>'
-                 f'<td dir="auto">{html.escape(r["texte"])}</td></tr>')
+                 f'<td dir="auto">{html.escape(r["texte"])}</td>'
+                 f'<td dir="auto">{html.escape(r.get("note", ""))}</td></tr>')
     return ('<table class="log"><tr><th>Personne</th><th>dB</th><th>Type</th><th>Langue</th>'
-            f'<th>Texte</th></tr>{rows}</table>')
+            f'<th>Texte</th><th>Termes du cours</th></tr>{rows}</table>')
 
 
 def next_prev(snap, log):
