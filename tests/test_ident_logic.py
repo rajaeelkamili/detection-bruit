@@ -54,3 +54,13 @@ def test_noise_trials_are_not_identified_and_ignored_for_threshold():
     assert ti.confusion(trials, ["A", "B"], 0.75)["Inconnu"]["Inconnu"] == 2
     thr, frr, far = ti.best_threshold(trials)
     assert 0.50 < thr < 0.85 and far == 0                        # le bruit à 5.0 ne fausse pas le seuil
+
+
+def test_ranking_accuracy_ignores_threshold_noise_and_ties():
+    trials = TRIALS + [
+        {"true": "A", "scores": {"A": 0.1, "B": 0.7}},                       # mauvais classement
+        {"true": "B", "scores": {"A": -50.0, "B": -50.0}},                   # tout rejeté : ne compte pas comme réussi
+        {"true": "Inconnu", "scores": {"A": 9.0, "B": 1.0}, "forced": "Inconnu"},
+    ]
+    r = ti.ranking_accuracy(trials)
+    assert r == {"A": (1, 2), "B": (1, 2)}
