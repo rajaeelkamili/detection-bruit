@@ -51,6 +51,19 @@ def accuracy_by_label(trials, thr):
         out[tr["true"]] = (ok + (decision(tr, thr) == tr["true"]), tot + 1)
     return out
 
+def ranking_accuracy(trials):
+    """Par personne : combien de fois le bon profil est le plus proche, quel que soit le seuil.
+    Sépare la qualité des profils (classement) du réglage du seuil (acceptation)."""
+    out = {}
+    for t in trials:
+        if t["true"] == UNKNOWN or t.get("forced"):
+            continue
+        ok, tot = out.get(t["true"], (0, 0))
+        vals = list(t["scores"].values())
+        best = max(t["scores"], key=t["scores"].get)
+        hit = best == t["true"] and len(set(vals)) > 1
+        out[t["true"]] = (ok + hit, tot + 1)
+    return out
 
 def best_threshold(trials):
     """Seuil qui sépare le mieux : scores du bon profil (cibles) contre scores des autres
@@ -136,6 +149,9 @@ def main():
             print(f"{t:16s}" + "".join(f"{m[t][p]:>10d}" for p in labels))
     print()
     for t, (ok, tot) in accuracy_by_label(trials, thr0).items():
+        print(f"{t:12s} {ok}/{tot}")
+    print("\nCLASSEMENT (le bon profil est le plus proche, quel que soit le seuil) :")
+    for t, (ok, tot) in ranking_accuracy(trials).items():
         print(f"{t:12s} {ok}/{tot}")
     allok = sum(1 for t in trials if decision(t, thr0) == t["true"])
     print(f"\nTOTAL : {allok}/{len(trials)}")
