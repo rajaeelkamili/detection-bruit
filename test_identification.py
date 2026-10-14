@@ -4,7 +4,8 @@ Prérequis : les profils de tout le monde sont enregistrés
     python -m noise_detect.enroll Prénom
 Lancer : python test_identification.py            (5 essais de 4 s par personne)
          python test_identification.py --n 8 --duree 3
-Résultat : matrice de confusion, taux de réussite, seuil SIM_THRESHOLD conseillé,
+         python test_identification.py --qui Rajae  (si une seule personne est présente)
+Résultat : matrice de confusion, taux de réussite, seuil conseillé,
 et resultats_identification.csv."""
 import argparse
 import csv
@@ -30,11 +31,16 @@ def predict(scores, thr):
     return best if scores[best] >= thr else UNKNOWN
 
 
+def decision(trial, thr):
+    """Comme le pipeline : un son jugé « bruit » par l'analyse acoustique n'est pas identifié."""
+    return trial.get("forced") or predict(trial["scores"], thr)
+
+
 def confusion(trials, names, thr):
     labels = list(names) + [UNKNOWN]
     m = {t: {p: 0 for p in labels} for t in labels}
     for tr in trials:
-        m[tr["true"]][predict(tr["scores"], thr)] += 1
+        m[tr["true"]][decision(tr, thr)] += 1
     return m
 
 
@@ -42,13 +48,14 @@ def accuracy_by_label(trials, thr):
     out = {}
     for tr in trials:
         ok, tot = out.get(tr["true"], (0, 0))
-        out[tr["true"]] = (ok + (predict(tr["scores"], thr) == tr["true"]), tot + 1)
+        out[tr["true"]] = (ok + (decision(tr, thr) == tr["true"]), tot + 1)
     return out
 
 
 def best_threshold(trials):
     """Seuil qui sépare le mieux : scores du bon profil (cibles) contre scores des autres
     profils et des voix inconnues (imposteurs). Retourne (seuil, refus_à_tort, accepté_à_tort)."""
+    trials = [t for t in trials if not t.get("forced")]          # les bruits n'arrivent jamais à l'identification
     target = [t["scores"][t["true"]] for t in trials if t["true"] in t["scores"]]
     impostor = [s for t in trials for n, s in t["scores"].items() if n != t["true"]]
     vals = sorted(set(target + impostor))
@@ -67,7 +74,7 @@ def margins(trials, thr):
     """Écart moyen entre le meilleur score et le deuxième, sur les essais réussis."""
     gaps = []
     for t in trials:
-        if t["true"] != UNKNOWN and predict(t["scores"], thr) == t["true"]:
+        if t["true"] != UNKNOWN and decision(t, thr) == t["true"]:
             s = sorted(t["scores"].values(), reverse=True)
             if len(s) > 1:
                 gaps.append(s[0] - s[1])
@@ -83,6 +90,7 @@ def main():
     args = ap.parse_args()
 
     import sounddevice as sd
+    from noise_detect import dsp
     from noise_detect.speakers import make_speaker_id
 
     spk = make_speaker_id()
@@ -109,10 +117,14 @@ def main():
                          channels=1, dtype="float32")
             sd.wait()
             sc = spk.scores(rec[:, 0])
-            pred = predict(sc, spk.default_threshold)
+            noise = dsp.decide(dsp.analyze(rec[:, 0])) == "bruit"
+            trial = {"true": true, "scores": sc, "forced": UNKNOWN if noise else None}
+            pred = decision(trial, spk.default_threshold)
             txt = "  ".join(f"{a}={b:.2f}" for a, b in sc.items())
             print(f"    -> reconnu : {pred:10s} {'OK' if pred == true else '<<< ECART'}   [{txt}]")
-            trials.append({"true": true, "scores": sc})
+            if noise:
+                print("    (son jugé « bruit » par l'analyse acoustique : il n'est pas identifié, comme dans le vrai système)")
+            trials.append(trial)
 
     thr0 = spk.default_threshold
     print("\n" + "=" * 62 + f"\nMATRICE DE CONFUSION (seuil actuel {thr0})\n" + "=" * 62)
@@ -125,7 +137,7 @@ def main():
     print()
     for t, (ok, tot) in accuracy_by_label(trials, thr0).items():
         print(f"{t:12s} {ok}/{tot}")
-    allok = sum(1 for t in trials if predict(t["scores"], thr0) == t["true"])
+    allok = sum(1 for t in trials if decision(t, thr0) == t["true"])
     print(f"\nTOTAL : {allok}/{len(trials)}")
     g = margins(trials, thr0)
     if g is not None:
@@ -140,7 +152,7 @@ def main():
         w.writerow(["vrai"] + names + ["reconnu"])
         for t in trials:
             w.writerow([t["true"]] + [round(t["scores"][n], 3) for n in names]
-                       + [predict(t["scores"], thr0)])
+                       + [decision(t, thr0)])
     print("\nFichier écrit : resultats_identification.csv")
 
 

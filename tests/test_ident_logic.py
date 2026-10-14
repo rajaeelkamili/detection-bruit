@@ -45,3 +45,12 @@ def test_speakerid_scores_and_threshold_with_fake_encoder():
         assert s.identify(audio)[0] == "Inconnu"
     finally:
         C.SIM_THRESHOLD = old
+
+
+def test_noise_trials_are_not_identified_and_ignored_for_threshold():
+    noise = {"true": "Inconnu", "scores": {"A": 5.0, "B": 4.0}, "forced": "Inconnu"}
+    trials = TRIALS + [noise]
+    assert ti.decision(noise, 0.75) == "Inconnu"                 # même si un profil a un score énorme
+    assert ti.confusion(trials, ["A", "B"], 0.75)["Inconnu"]["Inconnu"] == 2
+    thr, frr, far = ti.best_threshold(trials)
+    assert 0.50 < thr < 0.85 and far == 0                        # le bruit à 5.0 ne fausse pas le seuil

@@ -111,7 +111,7 @@ class GmmSpeakerID:
             return {n: -99.0 for n in self.profiles}
         names = list(raw)
         best = max(raw, key=raw.get)
-        if raw[best] < self.profiles[best]["thr"]:
+        if raw[best] < self.profiles[best]["thr"] - C.GMM_ABS_SLACK:
             return {n: -50.0 for n in names}
         if len(names) == 1:
             return {best: raw[best] - self.profiles[best]["thr"] + C.GMM_ACCEPT_OFFSET}
