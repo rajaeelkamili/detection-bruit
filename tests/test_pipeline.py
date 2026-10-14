@@ -32,7 +32,7 @@ def _voice():
 
 
 def test_real_looking_speech_is_information():
-    assert _run(_voice(), Transcript("une vraie phrase ici", 0.1, -0.2, "fr")) == "information"
+    assert _run(_voice(), Transcript("le relais commande la lampe avec ESP32", 0.1, -0.2, "fr")) == "information"
 
 
 def test_sustained_tone_without_words_is_a_scream():
@@ -89,3 +89,14 @@ def test_noise_is_not_attributed_to_anyone():
     tr = Tracker(["H1"])
     process_segment(noise, tr, Spk(), Asr(Transcript("", 1.0, -5.0, "fr")))
     assert tr.snapshot()[1][0]["personne"] == "Inconnu"
+
+
+def test_off_topic_speech_is_chatter_not_information():
+    assert _run(_voice(), Transcript("tu as vu le match hier soir avec tout le monde", 0.1, -0.2, "fr")) == "bavardage"
+
+
+def test_session_topic_makes_a_phrase_count_as_information():
+    tr = Tracker(["H1"])
+    tr.topic_text = "pizza"
+    process_segment(_voice(), tr, Spk(), Asr(Transcript("on commande une pizza ce soir", 0.1, -0.2, "fr")))
+    assert tr.snapshot()[1][0]["type"] == "information"

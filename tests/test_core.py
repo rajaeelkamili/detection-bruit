@@ -27,7 +27,7 @@ class FakeSpk:
 
 
 class FakeASR:
-    def transcribe(self, a): return Transcript("une vraie phrase ici", 0.1, -0.2, "fr")
+    def transcribe(self, a): return Transcript("le relais commande la lampe avec ESP32", 0.1, -0.2, "fr")
 
 
 def test_pipeline_counts_and_ignores_silence():
