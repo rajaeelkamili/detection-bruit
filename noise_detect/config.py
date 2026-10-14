@@ -54,3 +54,4 @@ import os
 SPEAKER_BACKEND = os.environ.get("SPEAKER_BACKEND", "resemblyzer")
 GMM_COMPONENTS = 8
 GMM_ACCEPT_OFFSET = 1.0      # moteur gmm : avantage minimal du meilleur profil sur la moyenne des autres
+GMM_ABS_SLACK = 3.0          # moteur gmm : tolérance sur le seuil propre (évite de rejeter une vraie voix un peu différente)

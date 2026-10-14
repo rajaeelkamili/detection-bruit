@@ -47,8 +47,8 @@ def test_enroll_identify_and_reject(tmp_path, monkeypatch):
     spk.enroll("Bea", _enroll_audio(210, [400, 2400], 20))
     assert spk.identify(_voice(120, [700, 1200], 3, 11))[0] == "Ana"
     assert spk.identify(_voice(210, [400, 2400], 3, 12))[0] == "Bea"
-    noise = (0.3 * np.random.default_rng(5).standard_normal(3 * SR)).astype(np.float32)
-    assert spk.identify(noise)[0] == "Inconnu"
+    stranger = _voice(320, [1500, 3200], 3, 31)               # une voix qui ne ressemble à aucun profil
+    assert spk.identify(stranger)[0] == "Inconnu"
     # les profils sont relus depuis le disque (fichiers .npz, sans pickle)
     again = sg.GmmSpeakerID()
     assert set(again.profiles) == {"Ana", "Bea"}
