@@ -39,7 +39,9 @@ if c2.button("■ Arrêter", use_container_width=True) and "stop" in ss:
 st.sidebar.markdown("---")
 st.sidebar.text_area("Sujet du moment (mots-clés)", key="topic", height=80,
                      placeholder="ex. relais, transistor, ESP32, échantillonnage")
-st.sidebar.caption("Une phrase est de l'information si elle parle du cours (vocabulaire de topic_terms.txt + ces mots).")
+st.sidebar.multiselect("Animateur (sa parole définit le sujet)", C.SPEAKERS, key="anch")
+st.sidebar.checkbox("Vocabulaire du cours IoT (topic_terms.txt)", value=C.USE_LEXICON, key="lex")
+st.sidebar.caption("Une phrase est de l'information si elle parle du sujet : mots saisis, parole de l'animateur, ou vocabulaire du cours.")
 st.sidebar.markdown("---")
 st.sidebar.caption("Réglages actuels")
 st.sidebar.caption(f"Silence sous {C.SILENCE_DB:.0f} dB · fenêtre {C.WINDOW_S:.0f} s · "
@@ -52,6 +54,8 @@ def board():
         st.info("Choisissez la source à gauche puis cliquez sur « Démarrer ».")
         return
     ss.tracker.topic_text = ss.get("topic", "")
+    ss.tracker.use_lexicon = ss.get("lex", C.USE_LEXICON)
+    ss.tracker.anchors = ss.get("anch", [])
     snap, log = ss.tracker.snapshot()
     status = getattr(ss.tracker, "status", "Démo en cours" if mode.startswith("Démo") else "En cours")
     st.markdown(board_html(snap, log, status, getattr(ss.tracker, "dropped", 0), ss.get("prev"),

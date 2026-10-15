@@ -45,11 +45,8 @@ def process_segment(audio, tracker, spk, asr):
     elif acoustic == "cri" and label != "information":
         label = "cri"                                   # son soutenu / cri sans parole
     note = ""
-    if label == "information" and C.TOPIC_FILTER:       # parole fiable : est-ce dans le sujet du cours ?
-        hits, matched = relevance.topic_hits(t.text, getattr(tracker, "topic_text", ""))
-        note = ", ".join(matched[:4])
-        if hits < C.MIN_TOPIC_HITS:
-            label = "bavardage"                         # parole sans rapport avec le cours = bruit
+    if label == "information" and C.TOPIC_FILTER:       # parole fiable : est-ce dans la discussion ?
+        label, note = relevance.judge(t.text, who, tracker)
     tracker.add(who, db, label, t.text, t.language, note)
     return True
 

@@ -59,3 +59,5 @@ GMM_ABS_SLACK = 3.0          # moteur gmm : tolérance sur le seuil propre (évi
 # --- Pertinence par rapport au sujet du cours (définition du professeur) ---
 TOPIC_FILTER = True          # False : toute parole fiable compte comme « information » (ancienne règle)
 MIN_TOPIC_HITS = 1           # nombre minimal de termes du cours dans la phrase
+USE_LEXICON = True           # vocabulaire du cours (topic_terms.txt) ; décochable dans le tableau de bord
+MIN_CONTENT_NO_TOPIC = 5     # sans aucune référence de sujet : mots de contenu minimum pour « information »
