@@ -1,12 +1,15 @@
-"""Pertinence d'une phrase par rapport au sujet du cours.
+"""Pertinence d'une phrase par rapport au sujet de la discussion.
 
 Définition du professeur : « information » = dire quelque chose de significatif qui entre dans
-la discussion du cours ; « bruit » = bavardage sans importance.
-Méthode (simple, transparente, hors ligne) : on compte les termes du cours (topic_terms.txt) et
-les mots du sujet saisi dans le tableau de bord qui apparaissent dans la phrase."""
+la discussion ; « bruit » = bavardage sans importance.
+Méthode (simple, transparente, hors ligne) : on compte les mots de la phrase qui appartiennent
+à la référence du sujet. Références possibles (cumulables) : sujet saisi dans le tableau de bord,
+parole de l'animateur apprise en direct, vocabulaire du cours (topic_terms.txt, optionnel)."""
 import os
 import re
+import time
 import unicodedata
+from collections import deque
 
 TERMS_FILE = os.path.join(os.path.dirname(__file__), "topic_terms.txt")
 STOPWORDS = set("""le la les un une des du de d l et ou en au aux pour par sur dans avec sans que qui quoi est sont
@@ -77,15 +80,84 @@ def _contains(seq, sub):
     return any(tuple(seq[i:i + n]) == sub for i in range(len(seq) - n + 1))
 
 
-def topic_hits(text, topic_text=""):
-    """Retourne (nombre de termes du cours trouvés, liste des termes). `topic_text` : mots du
-    sujet du moment (tableau de bord) ; chacun de ses mots utiles compte aussi."""
+def topic_hits(text, topic_text="", use_lexicon=True):
+    """Retourne (nombre de termes du sujet trouvés, liste des termes). Sources : le vocabulaire
+    du cours (topic_terms.txt, si use_lexicon) et les mots du sujet saisi dans le tableau de bord."""
     seq = tokens(text)
     found = []
-    for term in _terms():
+    for term in (_terms() if use_lexicon else []):
         if _contains(seq, term):
             found.append(" ".join(term))
     for w in dict.fromkeys(tokens(topic_text)):
         if len(w) >= 3 and w not in STOPWORDS and w in seq and w not in found:
             found.append(w)
     return len(found), found
+
+
+# Mots de politesse / remplissage : ils ne comptent jamais comme « contenu »
+CHATTER_MARKERS = set(normalize("""salut bonjour bonsoir coucou merci svp ok okay oui non ouais bon bien voila alors
+d'accord daccord mdr lol hein euh hmm ben bah comment ca va quoi hello hi thanks yes no
+سلام مرحبا شكرا واخا لاباس بخير اه نعم لا يالله زعما
+""").split())
+
+
+def content_stems(text):
+    """Mots porteurs de contenu : ni mots vides, ni politesse, ni chiffres, au moins 3 lettres."""
+    return [w for w in tokens(text)
+            if len(w) >= 3 and w not in STOPWORDS and w not in CHATTER_MARKERS and not w.isdigit()]
+
+
+class TopicContext:
+    """Sujet appris en direct à partir de la parole de l'animateur (professeur, présentateur) :
+    ses mots restent actifs `window_s` secondes, puis expirent (le sujet peut changer)."""
+
+    def __init__(self, window_s=600):
+        self.window_s = window_s
+        self.items = deque()                    # (instant, ensemble de mots)
+
+    def _purge(self, now):
+        while self.items and now - self.items[0][0] > self.window_s:
+            self.items.popleft()
+
+    def add(self, text, now=None):
+        now = time.time() if now is None else now
+        self.items.append((now, {w for w in content_stems(text) if len(w) >= 4}))
+        self._purge(now)
+
+    def words(self, now=None):
+        now = time.time() if now is None else now
+        self._purge(now)
+        return set().union(*[s for _, s in self.items]) if self.items else set()
+
+    def empty(self, now=None):
+        return not self.words(now)
+
+    def hits(self, text, now=None):
+        ctx = self.words(now)
+        found = [w for w in dict.fromkeys(content_stems(text)) if w in ctx]
+        return len(found), found
+
+
+def judge(text, who, tracker, now=None):
+    """Décide « information » ou « bavardage » pour une parole fiable.
+    Références du sujet (cumulables) : 1) sujet saisi, 2) parole de l'animateur apprise en direct,
+    3) vocabulaire du cours (optionnel). Sans aucune référence : règle générale prudente."""
+    from . import config as C
+    manual = getattr(tracker, "topic_text", "")
+    use_lex = getattr(tracker, "use_lexicon", None)
+    use_lex = C.USE_LEXICON if use_lex is None else use_lex
+    anchors = getattr(tracker, "anchors", [])
+    ctx = getattr(tracker, "context", None) or TopicContext()
+    tracker.context = ctx
+    if who in anchors:                                   # l'animateur définit la discussion
+        ctx.add(text, now)
+        return "information", "animateur"
+    hits, matched = topic_hits(text, manual, use_lex)
+    ch, cmatched = ctx.hits(text, now)
+    found = matched + [f"~{w}" for w in cmatched]
+    if hits + ch >= C.MIN_TOPIC_HITS:
+        return "information", ", ".join(found[:4])
+    if manual.strip() or use_lex or not ctx.empty(now):  # il y a une référence : hors sujet
+        return "bavardage", ""
+    n = len(content_stems(text))                         # aucune référence du tout
+    return ("information" if n >= C.MIN_CONTENT_NO_TOPIC else "bavardage"), f"{n} mots de contenu (aucun sujet défini)"

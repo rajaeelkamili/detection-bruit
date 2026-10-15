@@ -50,3 +50,38 @@ def test_phrase_terms_need_contiguous_words():
 def test_arabic_suffixes_are_handled():
     assert R.topic_hits("سنقدم مشروعنا اليوم")[0] >= 1          # « notre projet » = مشروع + نا
     assert R.topic_hits("هذه المستشعرات مهمة")[0] >= 1          # pluriel de مستشعر
+
+
+# ----- référence du sujet « partout » : animateur, sujet saisi, vocabulaire optionnel
+class FakeTracker:
+    def __init__(self, **kw):
+        self.topic_text, self.use_lexicon, self.anchors, self.context = "", False, [], None
+        self.__dict__.update(kw)
+
+
+def test_anchor_speech_defines_the_discussion_anywhere():
+    tr = FakeTracker(anchors=["Prof"])                       # vocabulaire IoT désactivé
+    assert R.judge("Aujourd'hui on parle de la photosynthèse des plantes vertes", "Prof", tr, now=0)[0] == "information"
+    assert R.judge("Pourquoi la photosynthèse a besoin de lumière ?", "Rajae", tr, now=10)[0] == "information"
+    assert R.judge("Tu as vu le match hier soir avec tout le monde ?", "Houda", tr, now=20)[0] == "bavardage"
+
+
+def test_context_expires_so_the_topic_can_change():
+    tr = FakeTracker(anchors=["Prof"])
+    R.judge("La photosynthèse transforme la lumière en énergie", "Prof", tr, now=0)
+    assert R.judge("La photosynthèse est intéressante", "Rajae", tr, now=60)[0] == "information"
+    # 20 minutes plus tard, plus personne ne parle de ça : sans référence active, règle prudente
+    assert R.judge("ok merci", "Rajae", tr, now=1300)[0] == "bavardage"
+
+
+def test_typed_topic_works_without_lexicon():
+    tr = FakeTracker(topic_text="photosynthèse, chlorophylle")
+    assert R.judge("La chlorophylle est verte", "Safaa", tr, now=0)[0] == "information"
+    assert R.judge("On mange où ce midi", "Safaa", tr, now=1)[0] == "bavardage"
+
+
+def test_without_any_reference_a_cautious_general_rule_applies():
+    tr = FakeTracker()
+    assert R.judge("ok merci beaucoup salut", "Rajae", tr, now=0)[0] == "bavardage"
+    label, note = R.judge("la croissance économique dépend fortement des investissements industriels", "Rajae", tr, now=1)
+    assert label == "information" and "aucun sujet" in note
