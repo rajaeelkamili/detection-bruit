@@ -30,6 +30,7 @@ CSS = """
 @keyframes flash {0%,100% {opacity:1;} 50% {opacity:.55;}}
 @keyframes spin {to {--ang:360deg;}}
 @keyframes shimmer {0%,100% {background-position:0% 50%;} 50% {background-position:100% 50%;}}
+@keyframes bounce {0%,80%,100% {transform:translateY(0); opacity:.4;} 40% {transform:translateY(-6px); opacity:1;}}
 @keyframes pulsedot {0% {box-shadow:0 0 0 0 rgba(46,229,157,.7);} 70% {box-shadow:0 0 0 10px rgba(46,229,157,0);} 100% {box-shadow:0 0 0 0 rgba(46,229,157,0);}}
 
 [data-testid="stAppViewContainer"] {
@@ -56,6 +57,10 @@ CSS = """
 .live.off .dot {background:#8a8f98; animation:none;}
 .live.err .dot {background:#ef5b5b; animation:none;}
 
+.act {margin-top:8px; font-size:.82rem; font-weight:700; display:inline-flex; align-items:center; gap:8px;
+      padding:5px 12px; border-radius:999px; background:rgba(255,255,255,.1);}
+.dots {display:inline-flex; gap:3px;} .dots i {width:6px; height:6px; border-radius:50%; background:#fff; animation:bounce 1s infinite;}
+.dots i:nth-child(2) {animation-delay:.15s;} .dots i:nth-child(3) {animation-delay:.3s;}
 .kpis {display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:16px;}
 .kpi {padding:14px 18px; border-radius:20px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.10);
       backdrop-filter:blur(12px); position:relative; overflow:hidden;}
@@ -328,7 +333,17 @@ def _history(log, n=40):
     return f'<div class="hist">{bars}</div>'
 
 
-def _hero(running, status, big=False):
+def _activity_html(activity, latency):
+    lat = f" · dernière analyse : {latency:.1f} s" if latency else ""
+    dots = '<span class="dots"><i></i><i></i><i></i></span>'
+    if activity == "speaking":
+        return f'<div class="act">{dots} Voix détectée…{lat}</div>'
+    if activity == "processing":
+        return f'<div class="act">{dots} Transcription en cours…{lat}</div>'
+    return f'<div class="act">Prêt{lat}</div>' if latency else ""
+
+
+def _hero(running, status, big=False, activity=None, latency=None):
     err = str(status).startswith("ERREUR")
     cls = "live err" if err else ("live" if running else "live off")
     text = "ERREUR" if err else ("EN DIRECT" if running else "À L'ARRÊT")
@@ -337,10 +352,11 @@ def _hero(running, status, big=False):
             "<p>Qui parle, ce qui se dit, et si cela compte vraiment : information ou bavardage.</p></div>"
             f'<div style="text-align:right"><div class="{cls}"><span class="dot"></span>{text}'
             f'{_eq() if running and not err else ""}</div>'
-            f'<p style="font-size:.78rem">{_esc(status)}</p></div></div>')
+            f'<p style="font-size:.78rem">{_esc(status)}</p>{_activity_html(activity, latency)}</div></div>')
 
 
-def board_html(snap, log, status="En cours", dropped=0, prev=None, big=False, labels=None):
+def board_html(snap, log, status="En cours", dropped=0, prev=None, big=False, labels=None,
+               activity=None, latency=None):
     prev = prev or {}
     active = log[0]["personne"] if log else None
     room_db = log[0]["dB"] if log else 0.0
@@ -368,7 +384,7 @@ def board_html(snap, log, status="En cours", dropped=0, prev=None, big=False, la
     said = _last_texts(log)
     cards = "".join(_card(n, i, s, n == active, said.get(n, ""), prev.get(n, {}))
                     for i, (n, s) in enumerate(snap.items()) if n != "Inconnu" or s["n"] > 0)
-    body = (f'{err}{alert}{_hero(running, status)}{kpis}{panel}{_awards(snap)}'
+    body = (f'{err}{alert}{_hero(running, status, activity=activity, latency=latency)}{kpis}{panel}{_awards(snap)}'
             f'<div class="grid">{cards}</div>{_timeline(snap, log)}')
     return f'<div class="stage big">{body}</div>' if big else body
 

@@ -17,7 +17,7 @@ SIM_THRESHOLD = 0.75         # similarité cosinus minimale pour reconnaître H1
 MIN_WORDS = 3                # moins de mots = pas une information
 MAX_NO_SPEECH_PROB = 0.7     # au-dessus : Whisper pense que ce n'est pas de la parole
 MIN_AVG_LOGPROB = -1.0       # en dessous : transcription peu fiable
-WHISPER_MODEL = "medium"      # "base" si votre PC est lent
+WHISPER_MODEL = "base"      # "base" si votre PC est lent
 
 # --- Capture audio continue ----------------------------------------------
 QUEUE_MAX = 6                # fenêtres en attente (6 x 3 s = 18 s) avant abandon
@@ -39,7 +39,7 @@ BLOCK = 512                  # taille des blocs audio (~32 ms)
 VAD_MIN_THR = 0.015          # seuil minimal de détection de voix (RMS, échelle -1..1)
 VAD_FLOOR_MULT = 3.5         # seuil = 3,5 x bruit de fond estimé
 VAD_PREROLL_BLOCKS = 10      # ~0,3 s gardées avant le début détecté
-VAD_END_SILENCE_BLOCKS = 22  # ~0,7 s de silence = fin de phrase
+VAD_END_SILENCE_BLOCKS = 15  # ~0,5 s de silence = fin de phrase (22 = ~0,7 s : plus patient, plus lent)
 VAD_MAX_BLOCKS = 470         # ~15 s maximum par segment
 VAD_MIN_SEG_S = 0.3          # segments plus courts ignorés
 
@@ -83,3 +83,8 @@ def _load_roster():
 _roster = _load_roster()
 if _roster:
     SPEAKERS = _roster
+
+
+# --- Vitesse de la transcription ------------------------------------------------
+WHISPER_BEAM = 1             # 1 = décodage rapide ; 5 = plus précis mais ~2x plus lent
+WHISPER_THREADS = 0          # 0 = automatique ; sinon nombre de coeurs du processeur à utiliser

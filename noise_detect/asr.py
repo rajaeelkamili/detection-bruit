@@ -20,26 +20,35 @@ class ASR:
         # Si la mémoire manque (« mkl_malloc: failed to allocate memory »), on essaie un modèle plus petit
         for name in dict.fromkeys([C.WHISPER_MODEL, "base", "tiny"]):
             try:
-                self.model = WhisperModel(name, device="cpu", compute_type="int8")
+                self.model = WhisperModel(name, device="cpu", compute_type="int8",
+                                          cpu_threads=C.WHISPER_THREADS)
                 self.model_name = name
                 return
             except RuntimeError as e:
                 last = e
         raise last
 
-    def _language(self, audio):
-        """Langue choisie parmi C.LANGUAGES (évite « albanais » pour du darija)."""
-        try:
-            _, _, probs = self.model.detect_language(audio)
-            return pick_language(probs, C.LANGUAGES)
-        except Exception:
-            return None                        # repli : détection automatique
+    def _run(self, audio, language):
+        segs, info = self.model.transcribe(audio, language=language, beam_size=C.WHISPER_BEAM,
+                                           vad_filter=C.WHISPER_VAD)
+        return list(segs), info
 
     def transcribe(self, audio: np.ndarray) -> Transcript:
+        """Une seule passe dans le cas normal : Whisper détecte la langue pendant la transcription.
+        Seulement si la langue détectée n'est pas autorisée (ex. darija pris pour de l'albanais),
+        on relance avec la meilleure langue autorisée."""
         audio = audio.astype("float32")
-        segs, info = self.model.transcribe(audio, language=self._language(audio),
-                                           vad_filter=C.WHISPER_VAD)
-        segs = list(segs)
+        segs, info = self._run(audio, None)
+        if C.LANGUAGES and info.language not in C.LANGUAGES:
+            better = pick_language(getattr(info, "all_language_probs", None) or [], C.LANGUAGES)
+            if better is None:                                   # repli : détection explicite
+                try:
+                    _, _, probs = self.model.detect_language(audio)
+                    better = pick_language(probs, C.LANGUAGES)
+                except Exception:
+                    better = None
+            if better:
+                segs, info = self._run(audio, better)
         if not segs:
             return Transcript("", 1.0, -5.0, info.language)
         return Transcript(
