@@ -53,6 +53,7 @@ def process_segment(audio, tracker, spk, asr):
 
 process_window = process_segment                        # ancien nom, conservé
 
+
 _ASR_CACHE = {}
 _LOAD_LOCK = threading.Lock()
 
@@ -66,7 +67,8 @@ def _load_models():
         if "asr" not in _ASR_CACHE:
             _ASR_CACHE["asr"] = asr_mod.ASR()
         return make_speaker_id(), _ASR_CACHE["asr"]
-    
+
+
 def _run_mic(tracker, stop_event):
     """Capture continue + découpage par phrase + traitement en parallèle.
     Si le traitement prend du retard, la plus ancienne phrase est abandonnée
@@ -92,11 +94,16 @@ def _run_mic(tracker, stop_event):
                 seg = seg_q.get(timeout=0.5)
             except queue.Empty:
                 continue
+            tracker.processing = True
+            t0 = time.time()
             try:
                 process_segment(seg, tracker, spk, asr)
                 tracker.status = ready
             except Exception as e:                      # un segment raté ne doit pas tout arrêter
                 tracker.status = f"ERREUR (segment ignoré) : {type(e).__name__} : {e}"
+            finally:
+                tracker.processing = False
+                tracker.last_proc_s = time.time() - t0
 
     threading.Thread(target=worker, daemon=True).start()
     segmenter = Segmenter()
@@ -108,6 +115,7 @@ def _run_mic(tracker, stop_event):
             except queue.Empty:
                 continue
             done, tracker.speaking = segmenter.push(block)
+            tracker.pending = seg_q.qsize()
             if done is not None:
                 try:
                     seg_q.put_nowait(done)

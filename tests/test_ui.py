@@ -62,3 +62,46 @@ def test_alert_above_100_db_and_presentation_mode():
     assert 'class="alert"' in board_html(_snap(), loud, "Écoute", 0)
     assert 'class="alert"' not in board_html(_snap(), _log(), "Écoute", 0)
     assert board_html(_snap(), _log(), "Écoute", 0, big=True).startswith('<div class="stage big">')
+
+
+def test_hero_kpis_donut_and_history_are_rendered():
+    snap = {**_snap(), "Houda": {"db": 70.0, "noise_pct": 100.0, "info_pct": 0.0, "n": 1}}
+    log = [{"personne": "Houda", "dB": 70.0, "type": "bavardage", "langue": "fr", "texte": "ok", "note": ""},
+           {"personne": "Rajae", "dB": 66.0, "type": "information", "langue": "fr", "texte": "bonjour", "note": "relais"}]
+    out = board_html(snap, log, "Écoute en cours", 0, labels={"information": 3, "bavardage": 1, "bruit": 0, "cri": 0})
+    assert "EN DIRECT" in out and 'class="hero"' in out and 'class="donut"' in out
+    assert "--to:75" in out                        # 75 % d'information (3 phrases sur 4), compteur animé
+    assert out.count("<i title=") == 2             # une barre par phrase dans l'historique
+    assert "Bavardage" in out
+
+
+def test_stopped_and_error_states_in_hero():
+    stopped = board_html(_snap(), _log(), "Arrêté", 0)
+    assert "À L'ARRÊT" in stopped
+    assert "ERREUR" in board_html(_snap(), _log(), "ERREUR : OSError", 0)
+
+
+def test_voice_card_and_recording_panels():
+    from noise_detect.ui import quick_html, recording_html, voice_card_html
+    yes = voice_card_html("Rajae", 0, {"exists": True, "engine": "gmm", "when": 0, "frames": 1700, "quality": "Excellente"})
+    no = voice_card_html("Houda", 1, {"exists": False, "engine": None, "when": None, "frames": None, "quality": ""})
+    assert "Voix enregistrée" in yes and "Excellente" in yes and "Pas encore de voix" in no
+    running = recording_html({"kind": "enroll", "name": "Rajae", "progress": 0.4, "remaining": 15, "level_db": 62,
+                              "done": False, "error": None, "result": None})
+    assert "parlez maintenant" in running and "15 s" in running and "Français" in running   # texte à lire
+    done = recording_html({"kind": "enroll", "name": "Rajae", "progress": 1, "remaining": 0, "level_db": 0, "done": True,
+                           "error": None, "result": {"quality": "Excellente", "db": 60.0, "warnings": ["Peu de voix"]}})
+    assert "enregistrée" in done and "Peu de voix" in done
+    assert "Enregistrement impossible" in recording_html({"kind": "enroll", "name": "R", "progress": 0, "remaining": 0,
+                                                          "level_db": 0, "done": True, "error": "OSError : micro", "result": None})
+    q = quick_html({"scores": {"Rajae": 3.0, "Houda": -0.5}, "who": "Rajae", "noise": False, "threshold": 1.0, "db": 60})
+    assert "Reconnu : Rajae" in q
+    assert "bruit" in quick_html({"scores": {"Rajae": 3.0}, "who": "Inconnu", "noise": True, "threshold": 1.0, "db": 60})
+
+
+def test_immediate_feedback_while_speaking_and_latency_display():
+    snap, log = _snap(), _log()
+    speaking = board_html(snap, log, "Écoute en cours", 0, activity="speaking", latency=2.84)
+    assert "Voix détectée" in speaking and "dernière analyse : 2.8 s" in speaking
+    assert "Transcription en cours" in board_html(snap, log, "Écoute en cours", 0, activity="processing")
+    assert 'class="act"' not in board_html(snap, log, "Écoute en cours", 0)
