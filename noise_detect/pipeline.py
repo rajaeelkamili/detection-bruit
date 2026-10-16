@@ -31,13 +31,20 @@ class Windower:
 
 def process_segment(audio, tracker, spk, asr):
     """Traite une phrase : dB, analyse acoustique, qui parle, transcription, décision.
-    Retourne True si le segment a été compté."""
+    Retourne True si le segment a été compté. Les durées de chaque étape sont gardées dans
+    tracker.timing pour savoir où part le temps."""
+    t0 = time.time()
     db = to_db(audio)
     if db < C.SILENCE_DB:
         return False
     acoustic = dsp.decide(dsp.analyze(audio))          # 'bruit' | 'cri' | 'parole?'
+    t1 = time.time()
     who = "Inconnu" if acoustic == "bruit" else spk.identify(audio)[0]   # un bruit n'a pas de voix à identifier
+    t2 = time.time()
     t = asr.transcribe(audio)
+    t3 = time.time()
+    tracker.timing = {"audio": len(audio) / C.SAMPLE_RATE, "acoustique": t1 - t0, "voix": t2 - t1,
+                      "texte": t3 - t2, "passes": getattr(asr, "last_passes", 1)}
     label = classify(t)
     words = len(t.text.split())
     if acoustic == "bruit" and label == "information" and words < C.MIN_WORDS_ACOUSTIC_BRUIT:
