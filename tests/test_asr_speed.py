@@ -50,3 +50,14 @@ def test_no_second_pass_when_nothing_allowed_is_available():
     m.detect_language = lambda audio: ("sq", 0.9, [("sq", 0.9)])
     t = _asr(m).transcribe(AUDIO)
     assert len(m.calls) == 1 and t.language == "sq"
+
+
+def test_passes_are_counted():
+    m = FakeModel("fr")
+    a = _asr(m)
+    a.transcribe(AUDIO)
+    assert a.last_passes == 1
+    m2 = FakeModel("sq", probs=[("sq", 0.5), ("ar", 0.3)])
+    a2 = _asr(m2)
+    a2.transcribe(AUDIO)
+    assert a2.last_passes == 2

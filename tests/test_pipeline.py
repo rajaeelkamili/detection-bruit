@@ -100,3 +100,10 @@ def test_session_topic_makes_a_phrase_count_as_information():
     tr.topic_text = "pizza"
     process_segment(_voice(), tr, Spk(), Asr(Transcript("on commande une pizza ce soir", 0.1, -0.2, "fr")))
     assert tr.snapshot()[1][0]["type"] == "information"
+
+
+def test_timing_of_each_step_is_recorded():
+    tr = Tracker(["H1"])
+    process_segment(_voice(), tr, Spk(), Asr(Transcript("le relais commande la lampe", 0.1, -0.2, "fr")))
+    t = tr.timing
+    assert set(t) == {"audio", "acoustique", "voix", "texte", "passes"} and abs(t["audio"] - 2.0) < 1e-6

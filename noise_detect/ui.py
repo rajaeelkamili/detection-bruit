@@ -333,17 +333,22 @@ def _history(log, n=40):
     return f'<div class="hist">{bars}</div>'
 
 
-def _activity_html(activity, latency):
+def _activity_html(activity, latency, timing=None):
     lat = f" · dernière analyse : {latency:.1f} s" if latency else ""
+    detail = ""
+    if timing and latency:
+        detail = (f'<div style="font-size:.72rem;opacity:.75;margin-top:4px">phrase de {timing["audio"]:.1f} s · '
+                  f'acoustique {timing["acoustique"]:.1f} s · voix {timing["voix"]:.1f} s · '
+                  f'texte {timing["texte"]:.1f} s ({timing["passes"]} passe{"s" if timing["passes"] > 1 else ""})</div>')
     dots = '<span class="dots"><i></i><i></i><i></i></span>'
     if activity == "speaking":
-        return f'<div class="act">{dots} Voix détectée…{lat}</div>'
+        return f'<div class="act">{dots} Voix détectée…{lat}</div>{detail}'
     if activity == "processing":
-        return f'<div class="act">{dots} Transcription en cours…{lat}</div>'
-    return f'<div class="act">Prêt{lat}</div>' if latency else ""
+        return f'<div class="act">{dots} Transcription en cours…{lat}</div>{detail}'
+    return f'<div class="act">Prêt{lat}</div>{detail}' if latency else ""
 
 
-def _hero(running, status, big=False, activity=None, latency=None):
+def _hero(running, status, big=False, activity=None, latency=None, timing=None):
     err = str(status).startswith("ERREUR")
     cls = "live err" if err else ("live" if running else "live off")
     text = "ERREUR" if err else ("EN DIRECT" if running else "À L'ARRÊT")
@@ -352,11 +357,11 @@ def _hero(running, status, big=False, activity=None, latency=None):
             "<p>Qui parle, ce qui se dit, et si cela compte vraiment : information ou bavardage.</p></div>"
             f'<div style="text-align:right"><div class="{cls}"><span class="dot"></span>{text}'
             f'{_eq() if running and not err else ""}</div>'
-            f'<p style="font-size:.78rem">{_esc(status)}</p>{_activity_html(activity, latency)}</div></div>')
+            f'<p style="font-size:.78rem">{_esc(status)}</p>{_activity_html(activity, latency, timing)}</div></div>')
 
 
 def board_html(snap, log, status="En cours", dropped=0, prev=None, big=False, labels=None,
-               activity=None, latency=None):
+               activity=None, latency=None, timing=None):
     prev = prev or {}
     active = log[0]["personne"] if log else None
     room_db = log[0]["dB"] if log else 0.0
@@ -384,7 +389,7 @@ def board_html(snap, log, status="En cours", dropped=0, prev=None, big=False, la
     said = _last_texts(log)
     cards = "".join(_card(n, i, s, n == active, said.get(n, ""), prev.get(n, {}))
                     for i, (n, s) in enumerate(snap.items()) if n != "Inconnu" or s["n"] > 0)
-    body = (f'{err}{alert}{_hero(running, status, activity=activity, latency=latency)}{kpis}{panel}{_awards(snap)}'
+    body = (f'{err}{alert}{_hero(running, status, activity=activity, latency=latency, timing=timing)}{kpis}{panel}{_awards(snap)}'
             f'<div class="grid">{cards}</div>{_timeline(snap, log)}')
     return f'<div class="stage big">{body}</div>' if big else body
 

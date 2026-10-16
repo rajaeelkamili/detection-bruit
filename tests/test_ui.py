@@ -105,3 +105,9 @@ def test_immediate_feedback_while_speaking_and_latency_display():
     assert "Voix détectée" in speaking and "dernière analyse : 2.8 s" in speaking
     assert "Transcription en cours" in board_html(snap, log, "Écoute en cours", 0, activity="processing")
     assert 'class="act"' not in board_html(snap, log, "Écoute en cours", 0)
+
+
+def test_timing_breakdown_is_displayed():
+    timing = {"audio": 6.1, "acoustique": 0.1, "voix": 0.2, "texte": 10.3, "passes": 2}
+    out = board_html(_snap(), _log(), "Écoute en cours", 0, latency=10.6, timing=timing)
+    assert "phrase de 6.1 s" in out and "texte 10.3 s (2 passes)" in out and "voix 0.2 s" in out

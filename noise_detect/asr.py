@@ -38,6 +38,7 @@ class ASR:
         Seulement si la langue détectée n'est pas autorisée (ex. darija pris pour de l'albanais),
         on relance avec la meilleure langue autorisée."""
         audio = audio.astype("float32")
+        self.last_passes = 1
         segs, info = self._run(audio, None)
         if C.LANGUAGES and info.language not in C.LANGUAGES:
             better = pick_language(getattr(info, "all_language_probs", None) or [], C.LANGUAGES)
@@ -49,6 +50,7 @@ class ASR:
                     better = None
             if better:
                 segs, info = self._run(audio, better)
+                self.last_passes = 2
         if not segs:
             return Transcript("", 1.0, -5.0, info.language)
         return Transcript(

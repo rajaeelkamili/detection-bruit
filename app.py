@@ -69,7 +69,8 @@ def board():
                 else "processing" if getattr(t, "processing", False) or getattr(t, "pending", 0) else None)
     st.markdown(board_html(snap, log, status, getattr(t, "dropped", 0), ss.get("prev"),
                            big=ss.get("big", False), labels=labels, activity=activity,
-                           latency=getattr(t, "last_proc_s", None)), unsafe_allow_html=True)
+                           latency=getattr(t, "last_proc_s", None),
+                           timing=getattr(t, "timing", None)), unsafe_allow_html=True)
     ss.prev = next_prev(snap, log, labels)
     if not ss.get("big", False):
         with st.expander("Journal détaillé des analyses"):

@@ -16,6 +16,7 @@ class Tracker:
         self.topic_text = ""                    # sujet du moment (saisi dans le tableau de bord)
         self.use_lexicon = None                 # None : valeur de config.USE_LEXICON
         self.anchors = []                       # animateur(s) : leur parole définit la discussion
+        self.timing = None                      # durée de chaque étape de la dernière phrase
         self.context = None                     # TopicContext, créé au besoin
 
     def add(self, speaker, db, label, text="", lang="?", note=""):
