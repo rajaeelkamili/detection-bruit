@@ -89,7 +89,7 @@ class GmmSpeakerID:
         thr = float(np.mean(chunks) - 3 * np.std(chunks) - 1.0)
         os.makedirs(PROFILE_DIR, exist_ok=True)
         np.savez(os.path.join(PROFILE_DIR, f"{name}.gmm.npz"),
-                 w=gmm.w, means=gmm.means, var=gmm.var, thr=thr)
+                 w=gmm.w, means=gmm.means, var=gmm.var, thr=thr, frames=len(X))
         self.profiles[name] = {"gmm": gmm, "thr": thr}
         return {"images": len(X), "seuil": thr}
 

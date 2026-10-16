@@ -1,5 +1,5 @@
 import threading
-from collections import defaultdict, deque
+from collections import Counter, defaultdict, deque
 
 
 class Tracker:
@@ -12,6 +12,7 @@ class Tracker:
         self.info = defaultdict(int)
         self.noise = defaultdict(int)
         self.log = deque(maxlen=50)
+        self.labels = Counter()                  # nombre de phrases par type depuis le démarrage
         self.topic_text = ""                    # sujet du moment (saisi dans le tableau de bord)
         self.use_lexicon = None                 # None : valeur de config.USE_LEXICON
         self.anchors = []                       # animateur(s) : leur parole définit la discussion
@@ -20,6 +21,7 @@ class Tracker:
     def add(self, speaker, db, label, text="", lang="?", note=""):
         with self.lock:
             self.db[speaker].append(db)
+            self.labels[label] += 1
             (self.info if label == "information" else self.noise)[speaker] += 1
             self.log.appendleft({"personne": speaker, "dB": round(db, 1),
                                  "type": label, "langue": lang, "texte": text, "note": note})
@@ -36,3 +38,7 @@ class Tracker:
                     "n": n,
                 }
             return out, list(self.log)
+
+    def label_counts(self):
+        with self.lock:
+            return dict(self.labels)

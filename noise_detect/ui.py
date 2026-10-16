@@ -1,26 +1,77 @@
-"""Interface animée du tableau de bord : « La salle ».
-Rendu en HTML + CSS pur (aucun JavaScript, aucune bibliothèque compilée).
+"""Interface « SoundScope » : HTML + CSS pur (aucun JavaScript, aucune bibliothèque compilée).
 Les animations vont de la valeur précédente à la nouvelle (variables CSS --from / --to)."""
 import html
+import time
+
 from . import config as C
 
 PALETTE = [("#7c5cff", "rgba(124,92,255,.55)"), ("#ff7a59", "rgba(255,122,89,.55)"),
-           ("#19b7a6", "rgba(25,183,166,.55)"), ("#f2b01e", "rgba(242,176,30,.55)")]
+           ("#19b7a6", "rgba(25,183,166,.55)"), ("#f2b01e", "rgba(242,176,30,.55)"),
+           ("#ec4899", "rgba(236,72,153,.55)"), ("#38bdf8", "rgba(56,189,248,.55)")]
 GREY = ("#8a8f98", "rgba(138,143,152,.45)")
-BLUE, RED = "#2f6fdf", "#e0524d"
+BLUE, PURPLE, RED, ORANGE = "#3b82f6", "#a78bfa", "#ef5b5b", "#f0a020"
 
 CSS = """
 @property --p {syntax:'<number>'; inherits:false; initial-value:0;}
+@property --a {syntax:'<number>'; inherits:false; initial-value:0;}
+@property --b {syntax:'<number>'; inherits:false; initial-value:0;}
+@property --c {syntax:'<number>'; inherits:false; initial-value:0;}
+@property --num {syntax:'<integer>'; inherits:false; initial-value:0;}
+@property --ang {syntax:'<angle>'; inherits:false; initial-value:0deg;}
 @keyframes ringgrow {from {--p:var(--from);} to {--p:var(--to);}}
+@keyframes donutgrow {from {--a:var(--fa); --b:var(--fb); --c:var(--fc);} to {--a:var(--ta); --b:var(--tb); --c:var(--tc);}}
+@keyframes countup {from {--num:var(--from);} to {--num:var(--to);}}
 @keyframes wgrow {from {width:calc(var(--from)*1%);} to {width:calc(var(--to)*1%);}}
+@keyframes rise {from {height:0;}}
 @keyframes eq {0%,100% {height:18%;} 50% {height:100%;}}
 @keyframes pulse {0% {box-shadow:0 0 0 0 var(--pc);} 70% {box-shadow:0 0 0 16px rgba(0,0,0,0);} 100% {box-shadow:0 0 0 0 rgba(0,0,0,0);}}
 @keyframes floaty {0%,100% {transform:translateY(0);} 50% {transform:translateY(-4px);}}
 @keyframes pop {from {transform:scaleY(.2);} to {transform:scaleY(1);}}
 @keyframes flash {0%,100% {opacity:1;} 50% {opacity:.55;}}
-.top {display:flex; gap:22px; align-items:center; flex-wrap:wrap; padding:18px 22px; border-radius:22px;
-      background:linear-gradient(135deg, rgba(124,92,255,.18), rgba(25,183,166,.14)); margin-bottom:16px;}
-.top h3 {margin:0; font-size:1.5rem;} .top p {margin:2px 0 0 0; opacity:.8;}
+@keyframes spin {to {--ang:360deg;}}
+@keyframes shimmer {0%,100% {background-position:0% 50%;} 50% {background-position:100% 50%;}}
+@keyframes pulsedot {0% {box-shadow:0 0 0 0 rgba(46,229,157,.7);} 70% {box-shadow:0 0 0 10px rgba(46,229,157,0);} 100% {box-shadow:0 0 0 0 rgba(46,229,157,0);}}
+
+[data-testid="stAppViewContainer"] {
+  background: radial-gradient(1100px 560px at 8% -8%, rgba(124,92,255,.24), transparent 60%),
+              radial-gradient(900px 480px at 100% 0%, rgba(25,183,166,.18), transparent 55%),
+              radial-gradient(800px 500px at 50% 110%, rgba(255,122,89,.10), transparent 60%), #0b0e17;}
+[data-testid="stHeader"] {background:transparent;}
+[data-testid="stSidebar"] {background:rgba(18,24,40,.92); border-right:1px solid rgba(255,255,255,.08);}
+#MainMenu, footer {visibility:hidden;}
+.block-container {padding-top:1.1rem; max-width:1320px;}
+.stTabs [data-baseweb="tab"] {font-weight:700;}
+.stButton>button {border-radius:12px; font-weight:700;}
+
+.hero {display:flex; align-items:center; justify-content:space-between; gap:18px; flex-wrap:wrap; padding:22px 28px;
+       border-radius:28px; margin-bottom:16px; border:1px solid rgba(255,255,255,.12);
+       background:linear-gradient(120deg, rgba(124,92,255,.38), rgba(25,183,166,.24), rgba(255,122,89,.20), rgba(124,92,255,.38));
+       background-size:220% 220%; animation:shimmer 12s ease infinite;}
+.hero h1 {margin:0; padding:0; font-size:2.15rem; font-weight:900; letter-spacing:-.5px; line-height:1.1;
+          background:linear-gradient(90deg,#fff,#c4b5ff 55%,#7be0d3); -webkit-background-clip:text; background-clip:text; color:transparent;}
+.hero p {margin:6px 0 0 0; opacity:.82; font-size:.95rem;}
+.live {display:inline-flex; gap:9px; align-items:center; padding:8px 16px; border-radius:999px; font-weight:800;
+       font-size:.8rem; letter-spacing:.06em; background:rgba(255,255,255,.12);}
+.live .dot {width:10px; height:10px; border-radius:50%; background:#2ee59d; animation:pulsedot 1.6s infinite;}
+.live.off .dot {background:#8a8f98; animation:none;}
+.live.err .dot {background:#ef5b5b; animation:none;}
+
+.kpis {display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:16px;}
+.kpi {padding:14px 18px; border-radius:20px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.10);
+      backdrop-filter:blur(12px); position:relative; overflow:hidden;}
+.kpi::after {content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--k);}
+.kpi span {font-size:.72rem; opacity:.7; text-transform:uppercase; letter-spacing:.09em;}
+.kpi b {display:block; font-size:2.1rem; line-height:1.15; font-weight:900;}
+.cnt {--num:var(--to); animation:countup 1.1s ease-out both; counter-reset:n var(--num);}
+.cnt::after {content:counter(n);}
+.cnt.pct::after {content:counter(n) " %";}
+.cnt.db::after {content:counter(n) " dB";}
+
+.panel {display:grid; grid-template-columns:auto auto 1fr; gap:26px; align-items:center; padding:20px 26px;
+        border-radius:26px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10);
+        backdrop-filter:blur(12px); margin-bottom:16px;}
+@media (max-width:900px) {.panel {grid-template-columns:1fr; justify-items:center;}}
+.panel h4 {margin:0 0 4px 0; font-size:1.05rem;} .panel small {opacity:.7;}
 .rw {position:relative; width:var(--size); height:var(--size); flex:none;}
 .ring {position:absolute; inset:0; border-radius:50%; --p:var(--to);
        background:conic-gradient(var(--c) calc(var(--p)*1%), rgba(128,128,128,.22) 0);
@@ -29,46 +80,72 @@ CSS = """
        animation:ringgrow 1s ease-out both;}
 .rnum {position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.05;}
 .rnum b {font-size:calc(var(--size)*.27);} .rnum span {font-size:calc(var(--size)*.12); opacity:.7;}
+.donut {position:relative; width:var(--size); height:var(--size); flex:none;}
+.donut .dn {position:absolute; inset:0; border-radius:50%; --a:var(--ta); --b:var(--tb); --c:var(--tc);
+  background:conic-gradient(#3b82f6 0 calc(var(--a)*1%), #a78bfa 0 calc(var(--b)*1%), #ef5b5b 0 calc(var(--c)*1%), #f0a020 0 100%);
+  -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 18px), #000 calc(100% - 17px));
+  mask:radial-gradient(farthest-side, transparent calc(100% - 18px), #000 calc(100% - 17px));
+  animation:donutgrow 1s ease-out both;}
+.donut .dn.empty {background:rgba(128,128,128,.25); animation:none;}
+.dleg {display:flex; gap:12px; flex-wrap:wrap; margin-top:8px; font-size:.74rem; font-weight:700;}
+.dleg i {display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px;}
+.hist {display:flex; align-items:flex-end; gap:3px; height:96px; padding:10px 12px 0 12px; border-radius:16px;
+       background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.07);}
+.hist i {flex:1; border-radius:4px 4px 0 0; min-height:3px; height:calc(var(--h)*1%); background:var(--c); animation:rise .6s ease-out both;}
 .eq {display:inline-flex; gap:3px; align-items:flex-end; height:24px; vertical-align:middle; margin-left:8px;}
 .eq i {display:block; width:4px; height:100%; border-radius:2px; background:currentColor; animation:eq .9s ease-in-out infinite;}
 .eq i:nth-child(2) {animation-delay:.15s;} .eq i:nth-child(3) {animation-delay:.3s;}
 .eq i:nth-child(4) {animation-delay:.45s;} .eq i:nth-child(5) {animation-delay:.6s;}
-.grid {display:grid; grid-template-columns:repeat(auto-fit,minmax(215px,1fr)); gap:14px; margin-bottom:16px;}
-.pc {position:relative; padding:18px 14px 14px 14px; border-radius:20px; background:rgba(128,128,128,.09);
-     border:2px solid transparent; display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center;}
-.pc.active {border-color:var(--col); background:rgba(128,128,128,.14);}
+
+.grid {display:grid; grid-template-columns:repeat(auto-fit,minmax(225px,1fr)); gap:16px; margin-bottom:16px;}
+.pc {position:relative; padding:20px 14px 14px 14px; border-radius:24px; background:rgba(255,255,255,.06);
+     border:1px solid rgba(255,255,255,.10); backdrop-filter:blur(12px);
+     display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center;}
+.pc.active::before {content:""; position:absolute; inset:-2px; border-radius:26px; padding:2px; pointer-events:none;
+     background:conic-gradient(from var(--ang), var(--col), transparent 35%, var(--col) 70%, transparent);
+     -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor;
+     mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite:exclude;
+     animation:spin 3s linear infinite;}
 .pc.unknown {opacity:.8;}
-.av {width:58px; height:58px; border-radius:50%; display:grid; place-items:center; font-size:1.6rem; font-weight:800; color:#fff;}
+.av {width:60px; height:60px; border-radius:50%; display:grid; place-items:center; font-size:1.7rem; font-weight:800; color:#fff;}
 .pc.active .av {animation:pulse 1.4s ease-out infinite, floaty 2s ease-in-out infinite;}
 .nm {font-size:1.2rem; font-weight:800;} .nm small {display:block; font-size:.72rem; font-weight:400; opacity:.65;}
-.live {position:absolute; top:10px; right:12px; font-size:.7rem; font-weight:800; color:var(--col);}
+.live2 {position:absolute; top:12px; right:14px; font-size:.7rem; font-weight:800; color:var(--col);}
 .stk {width:100%; height:16px; border-radius:8px; overflow:hidden; display:flex; background:rgba(128,128,128,.22);}
 .seg {height:100%; width:calc(var(--to)*1%); animation:wgrow 1s ease-out both;}
 .leg {width:100%; display:flex; justify-content:space-between; font-size:.78rem; font-weight:700;}
 .say {width:100%; min-height:38px; font-size:.82rem; padding:8px 10px; border-radius:12px;
-      background:rgba(128,128,128,.14); opacity:.9; overflow-wrap:anywhere;}
+      background:rgba(255,255,255,.07); opacity:.92; overflow-wrap:anywhere;}
 .awards {display:flex; gap:12px; flex-wrap:wrap; margin-bottom:14px;}
-.aw {padding:8px 14px; border-radius:999px; background:rgba(128,128,128,.12); font-size:.85rem; font-weight:700;}
-.tl {padding:14px 16px; border-radius:20px; background:rgba(128,128,128,.09); margin-bottom:16px;}
+.aw {padding:8px 14px; border-radius:999px; background:rgba(255,255,255,.08); font-size:.85rem; font-weight:700;}
+.tl {padding:16px 18px; border-radius:22px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08); margin-bottom:16px;}
 .tl h4 {margin:0 0 8px 0;}
 .tlrow {display:flex; align-items:center; gap:10px; margin:5px 0;}
 .tlname {width:90px; flex:none; font-size:.82rem; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .tlcells {flex:1; display:grid; grid-template-columns:repeat(var(--n),1fr); gap:3px;}
-.cell {height:20px; border-radius:5px; background:rgba(128,128,128,.14);}
+.cell {height:20px; border-radius:5px; background:rgba(255,255,255,.08);}
 .cell.on {background:var(--col); animation:pop .5s ease-out both;}
-.cell.on.noise {opacity:.45; box-shadow:inset 0 -4px 0 #e0524d;}
+.cell.on.noise {opacity:.45; box-shadow:inset 0 -4px 0 #ef5b5b;}
 .tlfoot {font-size:.72rem; opacity:.65; margin-top:6px;}
-.alert {padding:12px 18px; border-radius:16px; background:#e0524d; color:#fff; font-weight:800;
-        margin-bottom:12px; animation:flash 1s ease-in-out infinite;}
-.stage {color:#f1f3f8; padding:22px 24px; border-radius:26px;
-         background:radial-gradient(circle at 15% 0%, #222c52 0%, #0d111c 65%);}
-.stage .top {background:linear-gradient(135deg, rgba(124,92,255,.35), rgba(25,183,166,.25));}
-.big {zoom:1.4;}
-.err {padding:10px 14px; border-radius:12px; background:rgba(224,82,77,.15); border:1px solid #e0524d; margin-bottom:12px;}
+.alert {padding:12px 18px; border-radius:16px; background:#ef5b5b; color:#fff; font-weight:800; margin-bottom:12px; animation:flash 1s ease-in-out infinite;}
+.err {padding:10px 14px; border-radius:12px; background:rgba(239,91,91,.16); border:1px solid #ef5b5b; margin-bottom:12px;}
+.ok {padding:12px 16px; border-radius:14px; background:rgba(46,229,157,.14); border:1px solid #2ee59d; margin-bottom:10px;}
+.warn {padding:10px 14px; border-radius:12px; background:rgba(240,160,32,.16); border:1px solid #f0a020; margin-bottom:8px;}
 table.log {width:100%; border-collapse:collapse; font-size:.88rem;}
-table.log th, table.log td {text-align:left; padding:6px 10px; border-bottom:1px solid rgba(128,128,128,.25);}
+table.log th, table.log td {text-align:left; padding:6px 10px; border-bottom:1px solid rgba(255,255,255,.12);}
 .badge {padding:2px 10px; border-radius:999px; font-size:.75rem; font-weight:700; color:#fff;}
-.b-info {background:#2f6fdf;} .b-bruit {background:#e0524d;} .b-cri {background:#f0a020;} .b-bav {background:#8a63d2;}
+.b-info {background:#3b82f6;} .b-bruit {background:#ef5b5b;} .b-cri {background:#f0a020;} .b-bav {background:#8b5cf6;}
+
+.vc {position:relative; padding:18px 14px 12px 14px; border-radius:22px; text-align:center; margin-bottom:6px;
+     background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.10); backdrop-filter:blur(12px);}
+.vc .av {margin:0 auto 8px auto;}
+.chip {display:inline-block; padding:3px 12px; border-radius:999px; font-size:.74rem; font-weight:800; margin-top:6px;}
+.chip.yes {background:rgba(46,229,157,.2); color:#2ee59d;} .chip.no {background:rgba(255,255,255,.1); color:#b8bdc9;}
+.script {padding:14px 18px; border-radius:18px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.10);}
+.script p {margin:6px 0; font-size:1.05rem;} .script b {color:#c4b5ff;}
+.lvl {height:14px; border-radius:7px; background:rgba(255,255,255,.1); overflow:hidden; margin-top:8px;}
+.lvl i {display:block; height:100%; border-radius:7px; width:calc(var(--v)*1%); background:var(--c); transition:width .3s;}
+.big {zoom:1.4;}
 """
 
 
@@ -88,6 +165,14 @@ def room_label(db):
 
 def _pct(v, vmax):
     return max(0.0, min(100.0, 100.0 * v / vmax))
+
+
+def _esc(x):
+    return html.escape(str(x))
+
+
+def _color_for(name, idx):
+    return GREY if name == "Inconnu" else PALETTE[idx % len(PALETTE)]
 
 
 def _ring(value, prev, color, label, sub, size):
@@ -117,10 +202,10 @@ def _last_texts(log):
 
 
 def _card(name, idx, s, active, said, prev):
-    color, glow = GREY if name == "Inconnu" else PALETTE[idx % len(PALETTE)]
+    color, glow = _color_for(name, idx)
     unknown = name == "Inconnu"
-    title = "Voix non reconnue" if unknown else html.escape(name)
-    initial = "?" if unknown else html.escape(name[:1].upper())
+    title = "Voix non reconnue" if unknown else _esc(name)
+    initial = "?" if unknown else _esc(name[:1].upper())
     empty = s["n"] == 0
     ring = _ring(s["db"], prev.get("db", 0.0), "#888" if empty else level_color(s["db"]),
                  "—" if empty else f'{s["db"]:.0f}', "dB", 84)
@@ -128,10 +213,10 @@ def _card(name, idx, s, active, said, prev):
     leg = ("" if empty else
            f'<div class="leg"><span style="color:{BLUE}">● Info {s["info_pct"]:.0f} %</span>'
            f'<span style="color:{RED}">● Bruit {s["noise_pct"]:.0f} %</span></div>')
-    bubble = html.escape(said[:70] + ("…" if len(said) > 70 else "")) if said else \
+    bubble = _esc(said[:70] + ("…" if len(said) > 70 else "")) if said else \
         ("Rien d'exploitable pour l'instant" if not empty else "En attente…")
-    live = f'<div class="live">● PARLE{_eq()}</div>' if active else ""
-    sub = "pas encore de données" if empty else f'{s["n"]} fenêtre(s) analysée(s)'
+    live = f'<div class="live2">● PARLE{_eq()}</div>' if active else ""
+    sub = "pas encore de données" if empty else f'{s["n"]} phrase(s) analysée(s)'
     cls = "pc" + (" active" if active else "") + (" unknown" if unknown else "")
     return (f'<div class="{cls}" style="--col:{color};--pc:{glow}">{live}'
             f'<div class="av" style="background:{color}">{initial}</div>'
@@ -147,9 +232,10 @@ def _awards(snap):
     loudest = max(known.items(), key=lambda kv: kv[1]["db"])
     busiest = max(known.items(), key=lambda kv: kv[1]["n"])
     return ('<div class="awards">'
-            f'<div class="aw">🎯 Plus informatif : {html.escape(best_info[0])} ({best_info[1]["info_pct"]:.0f} %)</div>'
-            f'<div class="aw">🔊 Plus fort : {html.escape(loudest[0])} ({loudest[1]["db"]:.0f} dB)</div>'
-            f'<div class="aw">💬 Plus actif : {html.escape(busiest[0])} ({busiest[1]["n"]})</div></div>')
+            f'<div class="aw">🎯 Plus informatif : {_esc(best_info[0])} ({best_info[1]["info_pct"]:.0f} %)</div>'
+            f'<div class="aw">🔊 Plus fort : {_esc(loudest[0])} ({loudest[1]["db"]:.0f} dB)</div>'
+            f'<div class="aw">💬 Plus actif : {_esc(busiest[0])} ({busiest[1]["n"]})</div></div>')
+
 
 def _timeline(snap, log, n=30):
     entries = list(reversed(log[:n]))            # ordre chronologique
@@ -159,21 +245,21 @@ def _timeline(snap, log, n=30):
     for i, (name, s) in enumerate(snap.items()):
         if name == "Inconnu" and s["n"] == 0:
             continue
-        color = GREY[0] if name == "Inconnu" else PALETTE[i % len(PALETTE)][0]
-        label = "Inconnu" if name == "Inconnu" else html.escape(name)
+        color = _color_for(name, i)[0]
+        label = "Inconnu" if name == "Inconnu" else _esc(name)
         cells = ""
         for e in entries:
             if e["personne"] == name:
                 cls = "cell on" + (" noise" if e["type"] != "information" else "")
-                tip = html.escape(f'{name} · {e["dB"]} dB · {e["type"]}')
+                tip = _esc(f'{name} · {e["dB"]} dB · {e["type"]}')
                 cells += f'<div class="{cls}" title="{tip}"></div>'
             else:
                 cells += '<div class="cell"></div>'
         rows += (f'<div class="tlrow"><div class="tlname" style="color:{color}">{label}</div>'
                  f'<div class="tlcells" style="--n:{len(entries)};--col:{color}">{cells}</div></div>')
     return ('<div class="tl"><h4>🕒 Qui a parlé, et quand</h4>' + rows +
-            '<div class="tlfoot">Dernières fenêtres analysées (3 s chacune) · '
-            'case pâle avec trait rouge = bruit</div></div>')
+            '<div class="tlfoot">Dernières phrases analysées · case pâle avec trait rouge = bruit ou bavardage</div></div>')
+
 
 def log_table(log, limit=15):
     if not log:
@@ -181,41 +267,167 @@ def log_table(log, limit=15):
     rows = ""
     for r in log[:limit]:
         badge = {"information": "b-info", "cri": "b-cri", "bavardage": "b-bav"}.get(r["type"], "b-bruit")
-        rows += (f'<tr><td>{html.escape(str(r["personne"]))}</td><td>{r["dB"]}</td>'
-                 f'<td><span class="badge {badge}">{html.escape(r["type"])}</span></td>'
-                 f'<td>{html.escape(str(r["langue"]))}</td>'
-                 f'<td dir="auto">{html.escape(r["texte"])}</td>'
-                 f'<td dir="auto">{html.escape(r.get("note", ""))}</td></tr>')
+        rows += (f'<tr><td>{_esc(r["personne"])}</td><td>{r["dB"]}</td>'
+                 f'<td><span class="badge {badge}">{_esc(r["type"])}</span></td>'
+                 f'<td>{_esc(r["langue"])}</td>'
+                 f'<td dir="auto">{_esc(r["texte"])}</td>'
+                 f'<td dir="auto">{_esc(r.get("note", ""))}</td></tr>')
     return ('<table class="log"><tr><th>Personne</th><th>dB</th><th>Type</th><th>Langue</th>'
             f'<th>Texte</th><th>Termes du cours</th></tr>{rows}</table>')
 
 
-def next_prev(snap, log):
+# ------------------------------------------------------------------ indicateurs globaux
+def _kpi_values(snap, log, labels=None):
+    if labels is None:
+        labels = {}
+        for r in log:
+            labels[r["type"]] = labels.get(r["type"], 0) + 1
+    total = sum(labels.values())
+    info = labels.get("information", 0)
+    bav = labels.get("bavardage", 0)
+    noise = labels.get("bruit", 0) + labels.get("cri", 0)
+    n = sum(s["n"] for s in snap.values())
+    avg = sum(s["db"] * s["n"] for s in snap.values()) / n if n else 0.0
+    pi = 100.0 * info / total if total else 0.0
+    pb = 100.0 * bav / total if total else 0.0
+    pn = 100.0 * noise / total if total else 0.0
+    return {"total": total, "info": pi, "bav": pb, "noise": pn, "avg": avg,
+            "cum": (pi, pi + pb, pi + pb + pn)}
+
+
+def next_prev(snap, log, labels=None):
     """Valeurs à mémoriser pour animer la prochaine mise à jour depuis l'état actuel."""
     prev = {n: {"db": s["db"], "info": s["info_pct"], "noise": s["noise_pct"]} for n, s in snap.items()}
     prev["_room"] = {"db": log[0]["dB"] if log else 0.0}
+    prev["_kpi"] = _kpi_values(snap, log, labels)
     return prev
 
 
-def board_html(snap, log, status="En cours", dropped=0, prev=None, big=False):
+def _kpi(label, now, before, kind, color):
+    return (f'<div class="kpi" style="--k:{color}"><span>{label}</span>'
+            f'<b class="cnt {kind}" style="--from:{int(round(before))};--to:{int(round(now))}"></b></div>')
+
+
+def _donut(cum, before, size=130):
+    a, b, c = cum
+    empty = c <= 0 and a <= 0
+    fa, fb, fc = before
+    cls = "dn empty" if empty else "dn"
+    style = (f'--ta:{a:.1f};--tb:{b:.1f};--tc:{c:.1f};--fa:{fa:.1f};--fb:{fb:.1f};--fc:{fc:.1f}')
+    return f'<div class="donut" style="--size:{size}px"><div class="{cls}" style="{style}"></div></div>'
+
+
+def _history(log, n=40):
+    entries = list(reversed(log[:n]))
+    if not entries:
+        return '<div class="hist"></div>'
+    cols = {"information": BLUE, "bavardage": PURPLE, "cri": ORANGE}
+    bars = "".join(f'<i title="{_esc(e["personne"])} · {e["dB"]} dB · {_esc(e["type"])}" '
+                   f'style="--h:{max(4.0, _pct(e["dB"], C.MAX_DB)):.0f};--c:{cols.get(e["type"], RED)}"></i>'
+                   for e in entries)
+    return f'<div class="hist">{bars}</div>'
+
+
+def _hero(running, status, big=False):
+    err = str(status).startswith("ERREUR")
+    cls = "live err" if err else ("live" if running else "live off")
+    text = "ERREUR" if err else ("EN DIRECT" if running else "À L'ARRÊT")
+    return ('<div class="hero"><div>'
+            f'<h1>🎙️ {_esc(C.APP_NAME)}</h1>'
+            "<p>Qui parle, ce qui se dit, et si cela compte vraiment : information ou bavardage.</p></div>"
+            f'<div style="text-align:right"><div class="{cls}"><span class="dot"></span>{text}'
+            f'{_eq() if running and not err else ""}</div>'
+            f'<p style="font-size:.78rem">{_esc(status)}</p></div></div>')
+
+
+def board_html(snap, log, status="En cours", dropped=0, prev=None, big=False, labels=None):
     prev = prev or {}
     active = log[0]["personne"] if log else None
-    total = sum(s["n"] for s in snap.values())
     room_db = log[0]["dB"] if log else 0.0
     running = str(status).startswith(("Écoute", "Démo", "En cours"))
-    top = ('<div class="top">'
-           + _ring(room_db, prev.get("_room", {}).get("db", 0.0), level_color(room_db),
-                   f"{room_db:.0f}", "dB", 130)
-           + f'<div><h3>{room_label(room_db) if log else "🎙️ En attente de son…"}'
-             f'{_eq() if running else ""}</h3>'
-             f'<p>{html.escape(str(status))} · {total} fenêtre(s) analysée(s) · {dropped} abandonnée(s)</p>'
-             f'<p style="font-size:.8rem">Repères : calme &lt; 50 dB · bruyant &gt; 100 dB</p></div></div>')
-    err = (f'<div class="err"><b>Problème :</b> {html.escape(str(status))}</div>'
-           if str(status).startswith("ERREUR") else "")
-    alert = ('<div class="alert">🚨 Niveau sonore critique : plus de 100 dB !</div>'
-             if room_db >= 100 else "")
+    k = _kpi_values(snap, log, labels)
+    pk = prev.get("_kpi") or {"total": 0, "info": 0, "bav": 0, "noise": 0, "avg": 0, "cum": (0, 0, 0)}
+    kpis = ('<div class="kpis">'
+            + _kpi("Phrases analysées", k["total"], pk["total"], "", "#7c5cff")
+            + _kpi("Information", k["info"], pk["info"], "pct", BLUE)
+            + _kpi("Bavardage", k["bav"], pk["bav"], "pct", PURPLE)
+            + _kpi("Bruit & cris", k["noise"], pk["noise"], "pct", RED)
+            + _kpi("Niveau moyen", k["avg"], pk["avg"], "db", "#19b7a6") + '</div>')
+    legend = ('<div class="dleg"><span><i style="background:#3b82f6"></i>Information</span>'
+              '<span><i style="background:#a78bfa"></i>Bavardage</span>'
+              '<span><i style="background:#ef5b5b"></i>Bruit</span>'
+              '<span><i style="background:#f0a020"></i>Cri</span></div>')
+    panel = ('<div class="panel">'
+             + _ring(room_db, prev.get("_room", {}).get("db", 0.0), level_color(room_db), f"{room_db:.0f}", "dB", 140)
+             + '<div>' + _donut(k["cum"], pk["cum"]) + legend + '</div>'
+             + '<div><h4>' + (room_label(room_db) if log else "🎙️ En attente de son…") + '</h4>'
+             + '<small>Niveau des 40 dernières phrases (hauteur = dB, couleur = type)</small>'
+             + _history(log) + '</div></div>')
+    alert = ('<div class="alert">🚨 Niveau sonore critique : plus de 100 dB !</div>' if room_db >= 100 else "")
+    err = (f'<div class="err"><b>Problème :</b> {_esc(status)}</div>' if str(status).startswith("ERREUR") else "")
     said = _last_texts(log)
     cards = "".join(_card(n, i, s, n == active, said.get(n, ""), prev.get(n, {}))
                     for i, (n, s) in enumerate(snap.items()) if n != "Inconnu" or s["n"] > 0)
-    body = f'{err}{alert}{top}{_awards(snap)}<div class="grid">{cards}</div>{_timeline(snap, log)}'
+    body = (f'{err}{alert}{_hero(running, status)}{kpis}{panel}{_awards(snap)}'
+            f'<div class="grid">{cards}</div>{_timeline(snap, log)}')
     return f'<div class="stage big">{body}</div>' if big else body
+
+
+# ------------------------------------------------------------------ onglet « Voix de l'équipe »
+def voice_card_html(name, idx, info):
+    color = _color_for(name, idx)[0]
+    chip = (f'<span class="chip yes">✓ Voix enregistrée</span><br><small>Qualité : {_esc(info["quality"])} · '
+            f'{_esc(info["engine"])} · {time.strftime("%d/%m %H:%M", time.localtime(info["when"]))}</small>'
+            if info["exists"] else '<span class="chip no">✗ Pas encore de voix</span>')
+    return (f'<div class="vc"><div class="av" style="background:{color}">{_esc(name[:1].upper())}</div>'
+            f'<div class="nm">{_esc(name)}</div>{chip}</div>')
+
+
+def _script_html():
+    from .voices import SCRIPT
+    return '<div class="script">' + "".join(f"<p><b>{_esc(t)} :</b> <span dir=\"auto\">{_esc(s)}</span></p>"
+                                           for t, s in SCRIPT) + "</div>"
+
+
+def recording_html(snap):
+    """Panneau d'enregistrement : compte à rebours, niveau du micro, texte à lire, résultat."""
+    if snap["error"]:
+        return f'<div class="err"><b>Enregistrement impossible :</b> {_esc(snap["error"])}</div>'
+    if snap["done"]:
+        r = snap["result"] or {}
+        if snap["kind"] == "enroll":
+            warn = "".join(f'<div class="warn">⚠️ {_esc(w)}</div>' for w in r.get("warnings", []))
+            return (f'<div class="ok"><b>✓ Voix de {_esc(snap["name"])} enregistrée</b> · qualité : '
+                    f'{_esc(r.get("quality", ""))} · niveau {r.get("db", 0):.0f} dB<br>'
+                    f'<small>Arrêtez puis relancez l\'écoute pour qu\'elle soit prise en compte.</small></div>{warn}')
+        return quick_html(r)
+    pct = snap["progress"] * 100
+    color = level_color(snap["level_db"])
+    ring = _ring(snap["progress"] * C.MAX_DB, snap["progress"] * C.MAX_DB, "#7c5cff",
+                 f'{snap["remaining"]:.0f} s', "restantes", 150)
+    title = (f'Enregistrement de {_esc(snap["name"])}' if snap["kind"] == "enroll"
+             else "Test rapide : dites une phrase")
+    script = _script_html() if snap["kind"] == "enroll" else ""
+    return (f'<div class="panel" style="grid-template-columns:auto 1fr"><div>{ring}</div><div>'
+            f'<h4>🔴 {title} — parlez maintenant</h4><small>Niveau du micro</small>'
+            f'<div class="lvl"><i style="--v:{_pct(snap["level_db"], 100):.0f};--c:{color}"></i></div>'
+            f'<small>{pct:.0f} %</small></div></div>{script}')
+
+
+def quick_html(r):
+    """Résultat du test rapide : un score par profil et la décision."""
+    if not r:
+        return ""
+    best = max(r["scores"].values()) if r["scores"] else 0
+    rows = ""
+    for i, (n, s) in enumerate(r["scores"].items()):
+        w = max(0.0, min(100.0, 100.0 * (s + 2) / 8))          # échelle d'affichage indicative
+        rows += (f'<div class="tlrow"><div class="tlname" style="color:{_color_for(n, i)[0]}">{_esc(n)}</div>'
+                 f'<div class="stk"><div class="seg" style="background:{_color_for(n, i)[0]};--from:0;--to:{w:.0f}"></div></div>'
+                 f'<div style="width:60px;text-align:right">{s:.2f}</div></div>')
+    who = r["who"]
+    verdict = (f'<div class="ok"><b>Reconnu : {_esc(who)}</b></div>' if who != "Inconnu" else
+               '<div class="warn"><b>Inconnu</b>'
+               + (" — son jugé « bruit » par l'analyse acoustique" if r.get("noise") else
+                  f" — aucun profil ne dépasse le seuil ({r.get('threshold', 0):.2f})") + '</div>')
+    return f'{verdict}<div class="tl"><h4>Score de chaque profil</h4>{rows}</div>'
