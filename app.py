@@ -1,28 +1,31 @@
-"""Tableau de bord. Lancer : streamlit run app.py"""
+"""Plateforme SoundScope. Lancer : streamlit run app.py"""
 import threading
 
 import streamlit as st
 
 from noise_detect import config as C
+from noise_detect import voices
 from noise_detect.pipeline import run_demo, run_mic
 from noise_detect.stats import Tracker
-from noise_detect.ui import CSS, board_html, log_table, next_prev
+from noise_detect.ui import (CSS, board_html, log_table, next_prev, recording_html,
+                             voice_card_html)
 
-st.set_page_config(page_title="Détection de bruit", page_icon="🎙️", layout="wide")
+st.set_page_config(page_title=C.APP_NAME, page_icon="🎙️", layout="wide")
 st.markdown(f"<style>{CSS}</style>", unsafe_allow_html=True)
 
 ss = st.session_state
 PRESENTATION = bool(ss.get("big", False))
 if PRESENTATION:
-    # Plein écran : on masque menu, barre du haut et titre
+    # Plein écran : on masque menu, barre du haut et onglets
     st.markdown("<style>[data-testid='stSidebar'], [data-testid='stHeader'], "
                 "[data-testid='stToolbar'], [data-testid='collapsedControl'], "
                 "[data-testid='stSidebarCollapsedControl'] {display:none !important;} "
                 ".block-container {padding-top:0.6rem !important; max-width:100% !important;}</style>",
                 unsafe_allow_html=True)
     st.button("✖ Quitter le mode présentation", on_click=lambda: ss.__setitem__("big", False))
-else:
-    st.title("🎙️ Système de détection de bruit")
+
+# ------------------------------------------------------------------ menu de gauche
+st.sidebar.markdown(f"## 🎙️ {C.APP_NAME}")
 mode = st.sidebar.radio("Source", ["Démo (simulation)", "Micro"])
 st.sidebar.toggle("Mode présentation (plein écran)", key="big")
 c1, c2 = st.sidebar.columns(2)
@@ -41,29 +44,97 @@ st.sidebar.text_area("Sujet du moment (mots-clés)", key="topic", height=80,
                      placeholder="ex. relais, transistor, ESP32, échantillonnage")
 st.sidebar.multiselect("Animateur (sa parole définit le sujet)", C.SPEAKERS, key="anch")
 st.sidebar.checkbox("Vocabulaire du cours IoT (topic_terms.txt)", value=C.USE_LEXICON, key="lex")
-st.sidebar.caption("Une phrase est de l'information si elle parle du sujet : mots saisis, parole de l'animateur, ou vocabulaire du cours.")
+st.sidebar.caption("Une phrase est de l'information si elle parle du sujet : mots saisis, parole de "
+                   "l'animateur, ou vocabulaire du cours.")
 st.sidebar.markdown("---")
 st.sidebar.caption("Réglages actuels")
-st.sidebar.caption(f"Silence sous {C.SILENCE_DB:.0f} dB · fenêtre {C.WINDOW_S:.0f} s · "
-                   f"modèle {C.WHISPER_MODEL} · langues {', '.join(C.LANGUAGES)}")
+st.sidebar.caption(f"Silence sous {C.SILENCE_DB:.0f} dB · modèle {C.WHISPER_MODEL} · "
+                   f"voix : {C.SPEAKER_BACKEND} · langues {', '.join(C.LANGUAGES)}")
 
 
+# ------------------------------------------------------------------ onglet « Direct »
 @st.fragment(run_every=1)
 def board():
     if "tracker" not in ss:
-        st.info("Choisissez la source à gauche puis cliquez sur « Démarrer ».")
+        st.info("Choisissez la source à gauche puis cliquez sur « ▶ Démarrer ».")
         return
     ss.tracker.topic_text = ss.get("topic", "")
     ss.tracker.use_lexicon = ss.get("lex", C.USE_LEXICON)
     ss.tracker.anchors = ss.get("anch", [])
     snap, log = ss.tracker.snapshot()
+    labels = ss.tracker.label_counts()
     status = getattr(ss.tracker, "status", "Démo en cours" if mode.startswith("Démo") else "En cours")
     st.markdown(board_html(snap, log, status, getattr(ss.tracker, "dropped", 0), ss.get("prev"),
-                big=ss.get("big", False)),
-                unsafe_allow_html=True)
-    ss.prev = next_prev(snap, log)
+                           big=ss.get("big", False), labels=labels), unsafe_allow_html=True)
+    ss.prev = next_prev(snap, log, labels)
     if not ss.get("big", False):
         with st.expander("Journal détaillé des analyses"):
             st.markdown(log_table(log), unsafe_allow_html=True)
 
-board()
+
+# ------------------------------------------------------------------ onglet « Voix de l'équipe »
+@st.fragment(run_every=0.5)
+def recording_panel():
+    rec = ss.get("rec")
+    if rec is None:
+        st.caption("Choisissez une personne puis « Enregistrer », ou lancez le test rapide.")
+        return
+    st.markdown(recording_html(rec.snapshot()), unsafe_allow_html=True)
+
+
+def voices_tab():
+    listening = "stop" in ss and not ss.stop.is_set()
+    rec = ss.get("rec")
+    busy = rec is not None and not rec.done
+    st.markdown("### Voix de l'équipe")
+    st.caption("Ajoutez, enregistrez ou supprimez une voix ici : plus besoin de toucher au code. "
+               "L'enregistrement utilise le micro du PC, comme l'écoute en direct.")
+    if listening:
+        st.warning("L'écoute est active : cliquez sur « ■ Arrêter » (menu de gauche) avant d'enregistrer une voix.")
+
+    a, b = st.columns([3, 1])
+    new = a.text_input("Nouvelle personne", key="new_name", placeholder="Prénom de la nouvelle personne",
+                       label_visibility="collapsed")
+    if b.button("＋ Ajouter", use_container_width=True):
+        try:
+            st.success(f"« {voices.add_person(new)} » ajoutée : enregistrez maintenant sa voix.")
+        except ValueError as e:
+            st.error(str(e))
+    seconds = st.slider("Durée de l'enregistrement (secondes)", 15, 40, 25, key="rec_seconds",
+                        help="25 secondes de voix variée donnent un bon profil.")
+
+    names = list(C.SPEAKERS)
+    cols = st.columns(min(4, max(1, len(names))))
+    for i, name in enumerate(names):
+        info = voices.profile_info(name)
+        with cols[i % len(cols)]:
+            st.markdown(voice_card_html(name, i, info), unsafe_allow_html=True)
+            x, y = st.columns([3, 1])
+            if x.button("🔁 Refaire" if info["exists"] else "🎙️ Enregistrer", key=f"rec_{name}",
+                        disabled=listening or busy, use_container_width=True):
+                ss.rec = voices.start_enrollment(name, seconds)
+                st.rerun()
+            with y.popover("🗑️"):
+                if st.button("Supprimer sa voix", key=f"delv_{name}", use_container_width=True):
+                    voices.delete_profile(name)
+                    st.rerun()
+                if st.button("Supprimer la personne", key=f"delp_{name}", use_container_width=True):
+                    voices.remove_person(name)
+                    st.rerun()
+
+    st.markdown("---")
+    recording_panel()
+    if st.button("🔎 Qui parle ? Test rapide de 4 s", disabled=listening or busy):
+        ss.rec = voices.start_quick_test(4)
+        st.rerun()
+
+
+# ------------------------------------------------------------------ assemblage
+if PRESENTATION:
+    board()
+else:
+    tab_live, tab_voices = st.tabs(["🎛️ Direct", "🎙️ Voix de l'équipe"])
+    with tab_live:
+        board()
+    with tab_voices:
+        voices_tab()

@@ -61,3 +61,25 @@ TOPIC_FILTER = True          # False : toute parole fiable compte comme « infor
 MIN_TOPIC_HITS = 1           # nombre minimal de termes du cours dans la phrase
 USE_LEXICON = True           # vocabulaire du cours (topic_terms.txt) ; décochable dans le tableau de bord
 MIN_CONTENT_NO_TOPIC = 5     # sans aucune référence de sujet : mots de contenu minimum pour « information »
+
+# --- Plateforme ---------------------------------------------------------------
+APP_NAME = "SoundScope"      # nom affiché dans l'interface : changez-le !
+
+
+def _load_roster():
+    """Liste des personnes gérée depuis l'interface (profiles/roster.json), sinon SPEAKERS ci-dessus."""
+    import json
+    p = os.path.join(os.path.dirname(__file__), "..", "profiles", "roster.json")
+    try:
+        with open(p, encoding="utf-8") as f:
+            names = json.load(f)
+        if isinstance(names, list) and names and all(isinstance(n, str) for n in names):
+            return names
+    except Exception:
+        pass
+    return None
+
+
+_roster = _load_roster()
+if _roster:
+    SPEAKERS = _roster
