@@ -12,6 +12,7 @@ GREY = ("#8a8f98", "rgba(138,143,152,.45)")
 BLUE, PURPLE, RED, ORANGE = "#3b82f6", "#a78bfa", "#ef5b5b", "#f0a020"
 
 CSS = """
+:root {--w:255,255,255;}
 @property --p {syntax:'<number>'; inherits:false; initial-value:0;}
 @property --a {syntax:'<number>'; inherits:false; initial-value:0;}
 @property --b {syntax:'<number>'; inherits:false; initial-value:0;}
@@ -38,31 +39,31 @@ CSS = """
               radial-gradient(900px 480px at 100% 0%, rgba(25,183,166,.18), transparent 55%),
               radial-gradient(800px 500px at 50% 110%, rgba(255,122,89,.10), transparent 60%), #0b0e17;}
 [data-testid="stHeader"] {background:transparent;}
-[data-testid="stSidebar"] {background:rgba(18,24,40,.92); border-right:1px solid rgba(255,255,255,.08);}
+[data-testid="stSidebar"] {background:rgba(18,24,40,.92); border-right:1px solid rgba(var(--w),.08);}
 #MainMenu, footer {visibility:hidden;}
 .block-container {padding-top:1.1rem; max-width:1320px;}
 .stTabs [data-baseweb="tab"] {font-weight:700;}
 .stButton>button {border-radius:12px; font-weight:700;}
 
 .hero {display:flex; align-items:center; justify-content:space-between; gap:18px; flex-wrap:wrap; padding:22px 28px;
-       border-radius:28px; margin-bottom:16px; border:1px solid rgba(255,255,255,.12);
+       border-radius:28px; margin-bottom:16px; border:1px solid rgba(var(--w),.12);
        background:linear-gradient(120deg, rgba(124,92,255,.38), rgba(25,183,166,.24), rgba(255,122,89,.20), rgba(124,92,255,.38));
        background-size:220% 220%; animation:shimmer 12s ease infinite;}
 .hero h1 {margin:0; padding:0; font-size:2.15rem; font-weight:900; letter-spacing:-.5px; line-height:1.1;
           background:linear-gradient(90deg,#fff,#c4b5ff 55%,#7be0d3); -webkit-background-clip:text; background-clip:text; color:transparent;}
 .hero p {margin:6px 0 0 0; opacity:.82; font-size:.95rem;}
 .live {display:inline-flex; gap:9px; align-items:center; padding:8px 16px; border-radius:999px; font-weight:800;
-       font-size:.8rem; letter-spacing:.06em; background:rgba(255,255,255,.12);}
+       font-size:.8rem; letter-spacing:.06em; background:rgba(var(--w),.12);}
 .live .dot {width:10px; height:10px; border-radius:50%; background:#2ee59d; animation:pulsedot 1.6s infinite;}
 .live.off .dot {background:#8a8f98; animation:none;}
 .live.err .dot {background:#ef5b5b; animation:none;}
 
 .act {margin-top:8px; font-size:.82rem; font-weight:700; display:inline-flex; align-items:center; gap:8px;
-      padding:5px 12px; border-radius:999px; background:rgba(255,255,255,.1);}
-.dots {display:inline-flex; gap:3px;} .dots i {width:6px; height:6px; border-radius:50%; background:#fff; animation:bounce 1s infinite;}
+      padding:5px 12px; border-radius:999px; background:rgba(var(--w),.1);}
+.dots {display:inline-flex; gap:3px;} .dots i {width:6px; height:6px; border-radius:50%; background:currentColor; animation:bounce 1s infinite;}
 .dots i:nth-child(2) {animation-delay:.15s;} .dots i:nth-child(3) {animation-delay:.3s;}
 .kpis {display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:16px;}
-.kpi {padding:14px 18px; border-radius:20px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.10);
+.kpi {padding:14px 18px; border-radius:20px; background:rgba(var(--w),.06); border:1px solid rgba(var(--w),.10);
       backdrop-filter:blur(12px); position:relative; overflow:hidden;}
 .kpi::after {content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--k);}
 .kpi span {font-size:.72rem; opacity:.7; text-transform:uppercase; letter-spacing:.09em;}
@@ -73,7 +74,7 @@ CSS = """
 .cnt.db::after {content:counter(n) " dB";}
 
 .panel {display:grid; grid-template-columns:auto auto 1fr; gap:26px; align-items:center; padding:20px 26px;
-        border-radius:26px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10);
+        border-radius:26px; background:rgba(var(--w),.05); border:1px solid rgba(var(--w),.10);
         backdrop-filter:blur(12px); margin-bottom:16px;}
 @media (max-width:900px) {.panel {grid-template-columns:1fr; justify-items:center;}}
 .panel h4 {margin:0 0 4px 0; font-size:1.05rem;} .panel small {opacity:.7;}
@@ -95,7 +96,7 @@ CSS = """
 .dleg {display:flex; gap:12px; flex-wrap:wrap; margin-top:8px; font-size:.74rem; font-weight:700;}
 .dleg i {display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px;}
 .hist {display:flex; align-items:flex-end; gap:3px; height:96px; padding:10px 12px 0 12px; border-radius:16px;
-       background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.07);}
+       background:rgba(var(--w),.04); border:1px solid rgba(var(--w),.07);}
 .hist i {flex:1; border-radius:4px 4px 0 0; min-height:3px; height:calc(var(--h)*1%); background:var(--c); animation:rise .6s ease-out both;}
 .eq {display:inline-flex; gap:3px; align-items:flex-end; height:24px; vertical-align:middle; margin-left:8px;}
 .eq i {display:block; width:4px; height:100%; border-radius:2px; background:currentColor; animation:eq .9s ease-in-out infinite;}
@@ -103,8 +104,8 @@ CSS = """
 .eq i:nth-child(4) {animation-delay:.45s;} .eq i:nth-child(5) {animation-delay:.6s;}
 
 .grid {display:grid; grid-template-columns:repeat(auto-fit,minmax(225px,1fr)); gap:16px; margin-bottom:16px;}
-.pc {position:relative; padding:20px 14px 14px 14px; border-radius:24px; background:rgba(255,255,255,.06);
-     border:1px solid rgba(255,255,255,.10); backdrop-filter:blur(12px);
+.pc {position:relative; padding:20px 14px 14px 14px; border-radius:24px; background:rgba(var(--w),.06);
+     border:1px solid rgba(var(--w),.10); backdrop-filter:blur(12px);
      display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center;}
 .pc.active::before {content:""; position:absolute; inset:-2px; border-radius:26px; padding:2px; pointer-events:none;
      background:conic-gradient(from var(--ang), var(--col), transparent 35%, var(--col) 70%, transparent);
@@ -120,15 +121,15 @@ CSS = """
 .seg {height:100%; width:calc(var(--to)*1%); animation:wgrow 1s ease-out both;}
 .leg {width:100%; display:flex; justify-content:space-between; font-size:.78rem; font-weight:700;}
 .say {width:100%; min-height:38px; font-size:.82rem; padding:8px 10px; border-radius:12px;
-      background:rgba(255,255,255,.07); opacity:.92; overflow-wrap:anywhere;}
+      background:rgba(var(--w),.07); opacity:.92; overflow-wrap:anywhere;}
 .awards {display:flex; gap:12px; flex-wrap:wrap; margin-bottom:14px;}
-.aw {padding:8px 14px; border-radius:999px; background:rgba(255,255,255,.08); font-size:.85rem; font-weight:700;}
-.tl {padding:16px 18px; border-radius:22px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08); margin-bottom:16px;}
+.aw {padding:8px 14px; border-radius:999px; background:rgba(var(--w),.08); font-size:.85rem; font-weight:700;}
+.tl {padding:16px 18px; border-radius:22px; background:rgba(var(--w),.05); border:1px solid rgba(var(--w),.08); margin-bottom:16px;}
 .tl h4 {margin:0 0 8px 0;}
 .tlrow {display:flex; align-items:center; gap:10px; margin:5px 0;}
 .tlname {width:90px; flex:none; font-size:.82rem; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .tlcells {flex:1; display:grid; grid-template-columns:repeat(var(--n),1fr); gap:3px;}
-.cell {height:20px; border-radius:5px; background:rgba(255,255,255,.08);}
+.cell {height:20px; border-radius:5px; background:rgba(var(--w),.08);}
 .cell.on {background:var(--col); animation:pop .5s ease-out both;}
 .cell.on.noise {opacity:.45; box-shadow:inset 0 -4px 0 #ef5b5b;}
 .tlfoot {font-size:.72rem; opacity:.65; margin-top:6px;}
@@ -137,22 +138,47 @@ CSS = """
 .ok {padding:12px 16px; border-radius:14px; background:rgba(46,229,157,.14); border:1px solid #2ee59d; margin-bottom:10px;}
 .warn {padding:10px 14px; border-radius:12px; background:rgba(240,160,32,.16); border:1px solid #f0a020; margin-bottom:8px;}
 table.log {width:100%; border-collapse:collapse; font-size:.88rem;}
-table.log th, table.log td {text-align:left; padding:6px 10px; border-bottom:1px solid rgba(255,255,255,.12);}
+table.log th, table.log td {text-align:left; padding:6px 10px; border-bottom:1px solid rgba(var(--w),.12);}
 .badge {padding:2px 10px; border-radius:999px; font-size:.75rem; font-weight:700; color:#fff;}
 .b-info {background:#3b82f6;} .b-bruit {background:#ef5b5b;} .b-cri {background:#f0a020;} .b-bav {background:#8b5cf6;}
 
 .vc {position:relative; padding:18px 14px 12px 14px; border-radius:22px; text-align:center; margin-bottom:6px;
-     background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.10); backdrop-filter:blur(12px);}
+     background:rgba(var(--w),.06); border:1px solid rgba(var(--w),.10); backdrop-filter:blur(12px);}
 .vc .av {margin:0 auto 8px auto;}
 .chip {display:inline-block; padding:3px 12px; border-radius:999px; font-size:.74rem; font-weight:800; margin-top:6px;}
-.chip.yes {background:rgba(46,229,157,.2); color:#2ee59d;} .chip.no {background:rgba(255,255,255,.1); color:#b8bdc9;}
-.script {padding:14px 18px; border-radius:18px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.10);}
+.chip.yes {background:rgba(46,229,157,.2); color:#2ee59d;} .chip.no {background:rgba(var(--w),.1); color:#b8bdc9;}
+.script {padding:14px 18px; border-radius:18px; background:rgba(var(--w),.06); border:1px solid rgba(var(--w),.10);}
 .script p {margin:6px 0; font-size:1.05rem;} .script b {color:#c4b5ff;}
-.lvl {height:14px; border-radius:7px; background:rgba(255,255,255,.1); overflow:hidden; margin-top:8px;}
+.lvl {height:14px; border-radius:7px; background:rgba(var(--w),.1); overflow:hidden; margin-top:8px;}
 .lvl i {display:block; height:100%; border-radius:7px; width:calc(var(--v)*1%); background:var(--c); transition:width .3s;}
+.kw {display:inline-block; padding:4px 14px; margin:4px; border-radius:999px; font-weight:800;
+     background:rgba(var(--w),.08); border:1px solid rgba(var(--w),.12);}
+.kw.ex {background:rgba(124,92,255,.18);}
+.sum p {margin:6px 0; padding:8px 12px; border-radius:12px; background:rgba(var(--w),.06);}
 .big {zoom:1.4;}
 """
 
+# Mode clair : on change la couleur de base (--w) et on corrige les éléments Streamlit natifs.
+LIGHT_CSS = """
+:root {--w:20,26,48;}
+.stApp, [data-testid="stAppViewContainer"] {color:#1b2033;}
+[data-testid="stAppViewContainer"] {
+  background: radial-gradient(1100px 560px at 8% -8%, rgba(124,92,255,.14), transparent 60%),
+              radial-gradient(900px 480px at 100% 0%, rgba(25,183,166,.12), transparent 55%), #f4f6fb !important;}
+[data-testid="stSidebar"] {background:rgba(255,255,255,.94) !important; border-right:1px solid rgba(20,26,48,.10) !important;}
+[data-testid="stMarkdownContainer"], [data-testid="stWidgetLabel"] *, [data-testid="stCaptionContainer"],
+.stApp h2, .stApp h3, label, .stTabs [data-baseweb="tab"] {color:#1b2033 !important;}
+[data-baseweb="input"] input, [data-baseweb="textarea"] textarea, [data-baseweb="base-input"] {
+  background:#fff !important; color:#1b2033 !important;}
+[data-baseweb="select"] > div {background:#fff !important; color:#1b2033 !important;}
+.stButton>button, [data-testid="stBaseButton-secondary"] {
+  background:#fff !important; color:#1b2033 !important; border:1px solid rgba(20,26,48,.18) !important;}
+[data-testid="stExpander"] {border-color:rgba(20,26,48,.12) !important;}
+.hero h1 {background:linear-gradient(90deg,#1b2033,#5b3fd1 55%,#0f8f82); -webkit-background-clip:text; background-clip:text; color:transparent !important;}
+.script b {color:#5b3fd1;} .chip.yes {color:#0a8f5b;} .chip.no {color:#5b6275;}
+.hero {background:linear-gradient(120deg, rgba(124,92,255,.22), rgba(25,183,166,.16), rgba(255,122,89,.14), rgba(124,92,255,.22)) !important;
+       background-size:220% 220% !important;}
+"""
 
 def level_color(db):
     return "#2e9e5b" if db < 50 else ("#f0a020" if db < 100 else RED)
@@ -452,3 +478,40 @@ def quick_html(r):
                + (" — son jugé « bruit » par l'analyse acoustique" if r.get("noise") else
                   f" — aucun profil ne dépasse le seuil ({r.get('threshold', 0):.2f})") + '</div>')
     return f'{verdict}<div class="tl"><h4>Score de chaque profil</h4>{rows}</div>'
+
+
+# ------------------------------------------------------------------ onglet « Analyse IA »
+def insights_html(d):
+    """Sujet détecté, mots qui reviennent, phrases clés, temps de parole et ambiance de la séance."""
+    if not d["n"]:
+        return ('<div class="script"><p>Aucune phrase pour l\'instant : lancez l\'écoute et parlez, '
+                "l'analyse de la séance apparaît ici.</p></div>")
+    a = d["atmosphere"]
+    head = ('<div class="panel" style="grid-template-columns:1fr auto"><div><small>Sujet détecté automatiquement</small>'
+            f'<h2 style="margin:4px 0">{_esc(d["topic"] or "pas encore de sujet net")}</h2>'
+            f'<small>{d["n"]} phrases analysées</small></div>'
+            f'<div style="text-align:right"><div class="aw">{_esc(a["label"])}</div>'
+            f'<small>{a["info_pct"]:.0f} % information · {a["bav_pct"]:.0f} % bavardage · pic {a["pic_db"]:.0f} dB'
+            f'{" · " + str(a["cris"]) + " cri(s)" if a["cris"] else ""}</small></div></div>')
+    kws = d["keywords"]
+    top = max((w["score"] for w in kws), default=1) or 1
+    chips = "".join(f'<span class="kw" style="font-size:{0.85 + 0.9 * w["score"] / top:.2f}rem">{_esc(w["mot"])}</span>'
+                    for w in kws)
+    chips += "".join(f'<span class="kw ex">{_esc(e)}</span>' for e in d["expressions"])
+    words = (f'<div class="tl"><h4>🔑 Ce qui revient le plus</h4>{chips or "<small>Pas encore assez de phrases.</small>"}</div>')
+    summ = ""
+    if d["summary"]:
+        items = "".join(f'<p><b>{_esc(s["personne"])}</b> — <span dir="auto">{_esc(s["texte"])}</span></p>' for s in d["summary"])
+        summ = f'<div class="tl sum"><h4>📝 Phrases clés de la séance</h4>{items}</div>'
+    total = sum(p["secondes"] for p in d["people"].values()) or 1
+    rows = ""
+    for name, p in d["people"].items():
+        idx = list(C.SPEAKERS).index(name) if name in C.SPEAKERS else -1
+        color = _color_for(name, idx)[0] if idx >= 0 else GREY[0]
+        share = 100 * p["secondes"] / total
+        rows += (f'<div class="tlrow"><div class="tlname" style="color:{color}">{_esc(name)}</div>'
+                 f'<div class="stk"><div class="seg" style="background:{color};--from:0;--to:{share:.0f}"></div></div>'
+                 f'<div style="min-width:230px;font-size:.78rem">{p["secondes"]:.0f} s · {p["information"]} info · '
+                 f'{p["bavardage"]} bavardage · <i>{_esc(", ".join(p["mots"]) or "—")}</i></div></div>')
+    people = f'<div class="tl"><h4>🗣️ Temps de parole et mots de chacun</h4>{rows}</div>'
+    return f"{head}{words}{summ}{people}"

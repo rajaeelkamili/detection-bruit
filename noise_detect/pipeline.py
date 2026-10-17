@@ -54,7 +54,7 @@ def process_segment(audio, tracker, spk, asr):
     note = ""
     if label == "information" and C.TOPIC_FILTER:       # parole fiable : est-ce dans la discussion ?
         label, note = relevance.judge(t.text, who, tracker)
-    tracker.add(who, db, label, t.text, t.language, note)
+    tracker.add(who, db, label, t.text, t.language, note, dur=len(audio) / C.SAMPLE_RATE)
     return True
 
 
@@ -143,13 +143,25 @@ def run_mic(tracker, stop_event):
         raise
 
 
+DEMO_LINES = [
+    ("Le relais permet de commander une lampe avec l'ESP32", "information"),
+    ("La fréquence d'échantillonnage doit respecter la condition de Shannon", "information"),
+    ("Pourquoi le transistor est placé avant le relais ?", "information"),
+    ("Le capteur de température envoie une tension à l'ADC", "information"),
+    ("L'autonomie dépend de la consommation moyenne de la batterie", "information"),
+    ("Le niveau sonore en décibels est affiché sur le tableau de bord", "information"),
+    ("هذا مثال بسيط للتجربة", "information"),
+    ("Tu as vu le match hier soir avec tout le monde", "bavardage"),
+    ("On mange où après le cours aujourd'hui", "bavardage"),
+    ("J'ai oublié mon chargeur à la maison", "bavardage"),
+    ("hmm", "bruit"),
+]
+
+
 def run_demo(tracker, stop_event):
     """Données simulées : permet de développer le tableau de bord sans micro."""
-    texts = ["Bonjour tout le monde, on commence la réunion", "", "هذا مثال بسيط للتجربة", "hmm"]
     while not stop_event.is_set():
         who = random.choice(C.SPEAKERS)
-        t = random.choice(texts)
-        db = random.uniform(40, 95)
-        label = "information" if len(t.split()) >= C.MIN_WORDS else "bruit"
-        tracker.add(who, db, label, t, "demo")
+        text, label = random.choice(DEMO_LINES)
+        tracker.add(who, random.uniform(40, 95), label, text, "demo", dur=random.uniform(2.0, 5.0))
         time.sleep(0.5)

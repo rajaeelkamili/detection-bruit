@@ -20,7 +20,7 @@ def isolated(tmp_path, monkeypatch):
 
 def test_app_loads_with_two_tabs_and_runs_the_demo(isolated):
     at = AppTest.from_file(APP, default_timeout=20).run()
-    assert not at.exception and len(at.tabs) == 2
+    assert not at.exception and len(at.tabs) == 3
     at.sidebar.button[0].click().run()
     time.sleep(2)
     at.run()
