@@ -4,16 +4,18 @@ import threading
 import streamlit as st
 
 from noise_detect import config as C
-from noise_detect import voices
+from noise_detect import insights, llm, voices
 from noise_detect.pipeline import run_demo, run_mic
 from noise_detect.stats import Tracker
-from noise_detect.ui import (CSS, board_html, log_table, next_prev, recording_html,
-                             voice_card_html)
+from noise_detect.ui import (CSS, LIGHT_CSS, board_html, insights_html, log_table, next_prev,
+                             recording_html, voice_card_html)
 
 st.set_page_config(page_title=C.APP_NAME, page_icon="🎙️", layout="wide")
 st.markdown(f"<style>{CSS}</style>", unsafe_allow_html=True)
 
 ss = st.session_state
+if ss.get("light"):
+    st.markdown(f"<style>{LIGHT_CSS}</style>", unsafe_allow_html=True)
 PRESENTATION = bool(ss.get("big", False))
 if PRESENTATION:
     # Plein écran : on masque menu, barre du haut et onglets
@@ -28,6 +30,7 @@ if PRESENTATION:
 st.sidebar.markdown(f"## 🎙️ {C.APP_NAME}")
 mode = st.sidebar.radio("Source", ["Démo (simulation)", "Micro"])
 st.sidebar.toggle("Mode présentation (plein écran)", key="big")
+st.sidebar.toggle("☀️ Mode clair", key="light")
 c1, c2 = st.sidebar.columns(2)
 if c1.button("▶ Démarrer", use_container_width=True):
     if "stop" in ss:
@@ -134,12 +137,48 @@ def voices_tab():
         st.rerun()
 
 
+# ------------------------------------------------------------------ onglet « Analyse IA »
+@st.fragment(run_every=3)
+def insights_view():
+    t = ss.get("tracker")
+    st.markdown(insights_html(insights.analyze(t.history_copy() if t else [])), unsafe_allow_html=True)
+
+
+def insights_tab():
+    t = ss.get("tracker")
+    hist = t.history_copy() if t else []
+    st.markdown("### 🧠 Analyse IA de la séance")
+    st.caption("Analyse automatique, hors ligne : sujet détecté, mots qui reviennent, phrases clés, "
+               "temps de parole de chacun et ambiance générale.")
+    insights_view()
+    st.download_button("⬇️ Télécharger le résumé (.md)", data=insights.to_markdown(insights.analyze(hist), C.APP_NAME),
+                       file_name="resume_seance.md", mime="text/markdown")
+    st.markdown("---")
+    st.markdown("#### ✨ Résumé rédigé par l'IA (Claude) — optionnel, en ligne")
+    if not llm.available():
+        st.info("Pour l'activer : obtenez une clé d'API Anthropic, puis dans PowerShell avant de lancer l'application : "
+                '`$env:ANTHROPIC_API_KEY = "votre-clé"`. Sans clé, l\'analyse ci-dessus reste disponible.')
+        return
+    ok = st.checkbox("J'ai l'accord des personnes : le texte de la séance sera envoyé à l'API d'Anthropic", key="llm_ok")
+    if st.button("✨ Générer le résumé IA", disabled=not ok or not hist):
+        with st.spinner("L'IA rédige le résumé…"):
+            try:
+                ss.llm_text = llm.summarize(insights.format_transcript(hist))
+            except RuntimeError as e:
+                ss.llm_text = None
+                st.error(str(e))
+    if ss.get("llm_text"):
+        st.markdown(ss.llm_text)
+
+
 # ------------------------------------------------------------------ assemblage
 if PRESENTATION:
     board()
 else:
-    tab_live, tab_voices = st.tabs(["🎛️ Direct", "🎙️ Voix de l'équipe"])
+    tab_live, tab_ai, tab_voices = st.tabs(["🎛️ Direct", "🧠 Analyse IA", "🎙️ Voix de l'équipe"])
     with tab_live:
         board()
+    with tab_ai:
+        insights_tab()
     with tab_voices:
         voices_tab()

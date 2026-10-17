@@ -88,3 +88,6 @@ if _roster:
 # --- Vitesse de la transcription ------------------------------------------------
 WHISPER_BEAM = 1             # 1 = décodage rapide ; 5 = plus précis mais ~2x plus lent
 WHISPER_THREADS = 0          # 0 = automatique ; sinon nombre de coeurs du processeur à utiliser
+
+# --- Résumé par modèle de langage (optionnel, en ligne) ------------------------
+LLM_MODEL = "claude-haiku-4-5-20251001"   # rapide et économique ; clé : variable ANTHROPIC_API_KEY
