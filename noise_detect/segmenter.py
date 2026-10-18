@@ -1,5 +1,5 @@
 """Découpage du flux audio en phrases (détection d'activité vocale).
-Algorithme de Safaa (VoiceTrack/app.py), extrait pour être testable."""
+Algorithme de VoiceTrack/app.py, extrait pour être testable."""
 from collections import deque
 
 import numpy as np

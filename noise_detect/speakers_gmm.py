@@ -84,7 +84,7 @@ class GmmSpeakerID:
     def enroll(self, name, audio):
         X = dsp.mfcc(np.asarray(audio, dtype=np.float32))
         gmm = DiagGMM(C.GMM_COMPONENTS).fit(X)
-        # seuil de rejet à partir des scores de petits morceaux de la voix (méthode de Safaa)
+        # seuil de rejet à partir des scores de petits morceaux de la voix
         chunks = [gmm.score(X[i:i + 100]) for i in range(0, len(X) - 100, 50)] or [gmm.score(X)]
         thr = float(np.mean(chunks) - 3 * np.std(chunks) - 1.0)
         os.makedirs(PROFILE_DIR, exist_ok=True)
