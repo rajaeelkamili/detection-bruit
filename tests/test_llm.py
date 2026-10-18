@@ -113,8 +113,8 @@ def test_readable_errors():
     with pytest.raises(RuntimeError, match="Pas de connexion"):
         llm.summarize("texte", provider_name="groq", key="k",
                       opener=lambda r, timeout: (_ for _ in ()).throw(urllib.error.URLError("offline")))
-    with pytest.raises(RuntimeError, match="Aucun modèle"):
-        llm.summarize("texte", provider_name="groq", key="k",
+    with pytest.raises(RuntimeError, match="Aucun modèle disponible"):
+        llm.summarize("texte", provider_name="anthropic", key="k",
                       opener=lambda r, timeout: (_ for _ in ()).throw(http_error(404, "not found")))
 
 
@@ -125,3 +125,52 @@ def test_missing_key_and_empty_transcript():
         llm.summarize("texte", provider_name="groq")
     with pytest.raises(RuntimeError, match="Rien à résumer"):
         llm.summarize("   ", provider_name="groq", key="k")
+
+
+def _router(models_payload, accepted):
+    """Opener simulé : liste de modèles (GET) et discussion (POST) qui n'accepte que `accepted`."""
+    calls = []
+
+    def opener(req, timeout):
+        if req.get_method() == "GET":
+            return FakeResponse(models_payload)
+        model = json.loads(req.data.decode("utf-8"))["model"]
+        calls.append(model)
+        if model not in accepted:
+            raise http_error(404, f"The model `{model}` does not exist or you do not have access to it.")
+        return FakeResponse({"choices": [{"message": {"content": "<think>je réfléchis</think>Résumé final"}}]})
+    return opener, calls
+
+
+def test_groq_discovers_a_model_the_key_can_use():
+    payload = {"data": [{"id": "whisper-large-v3"}, {"id": "meta-llama/llama-guard-4-12b"},
+                        {"id": "openai/gpt-oss-20b"}, {"id": "qwen/qwen3-32b"}]}
+    opener, calls = _router(payload, accepted={"qwen/qwen3-32b"})
+    out = llm.summarize("texte", provider_name="groq", key="k", opener=opener)
+    assert out == "Résumé final"                                  # le raisonnement <think> est retiré
+    assert calls[:2] == [llm.C.GROQ_MODEL, "llama-3.1-8b-instant"] and calls[-1] == "qwen/qwen3-32b"
+    assert "whisper-large-v3" not in calls and "meta-llama/llama-guard-4-12b" not in calls
+    assert llm.last_model == "qwen/qwen3-32b"
+
+
+def test_error_lists_the_models_when_none_answers():
+    payload = {"data": [{"id": "openai/gpt-oss-20b"}, {"id": "qwen/qwen3-32b"}]}
+    opener, _ = _router(payload, accepted=set())
+    with pytest.raises(RuntimeError, match="gpt-oss-20b"):
+        llm.summarize("texte", provider_name="groq", key="k", opener=opener)
+
+
+def test_empty_model_list_is_explained():
+    opener, _ = _router({"data": []}, accepted=set())
+    with pytest.raises(RuntimeError, match="aucun modèle de discussion"):
+        llm.summarize("texte", provider_name="groq", key="k", opener=opener)
+
+
+def test_gemini_discovery_keeps_text_models_that_can_generate():
+    payload = {"models": [
+        {"name": "models/gemini-3.5-flash", "supportedGenerationMethods": ["generateContent"]},
+        {"name": "models/gemini-3.5-flash-lite", "supportedGenerationMethods": ["generateContent"]},
+        {"name": "models/gemini-3-pro-image", "supportedGenerationMethods": ["generateContent"]},
+        {"name": "models/text-embedding-5", "supportedGenerationMethods": ["embedContent"]}]}
+    ids = llm.available_models("gemini", "k", opener=lambda req, timeout: FakeResponse(payload))
+    assert ids == ["gemini-3.5-flash", "gemini-3.5-flash-lite"]

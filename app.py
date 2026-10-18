@@ -171,10 +171,12 @@ def insights_tab():
         with st.spinner("Le modèle rédige le résumé…"):
             try:
                 ss.llm_text = llm.summarize(insights.format_transcript(hist))
+                ss.llm_model = llm.last_model
             except RuntimeError as e:
                 ss.llm_text = None
                 st.error(str(e))
     if ss.get("llm_text"):
+        st.caption(f"Modèle utilisé : {ss.get('llm_model', '?')}")
         st.markdown(ss.llm_text)
 
 
