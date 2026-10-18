@@ -8,6 +8,7 @@ Le texte de la séance est envoyé au fournisseur : à ne faire qu'avec l'accord
 Utilise uniquement la bibliothèque standard (aucune installation)."""
 import json
 import os
+import re
 import urllib.error
 import urllib.request
 
@@ -18,6 +19,8 @@ PROVIDERS = {
     "gemini": ("GEMINI_API_KEY", "Google Gemini (gratuit)"),
     "anthropic": ("ANTHROPIC_API_KEY", "Claude (payant)"),
 }
+
+last_model = None                         # modèle réellement utilisé pour le dernier résumé
 
 PROMPT = """Tu aides une équipe d'étudiants qui a construit un système de détection de bruit en classe. \
 Voici la transcription automatique (Whisper) d'une séance : chaque ligne indique la personne et le type \
@@ -79,11 +82,58 @@ def _post(url, headers, body, opener, timeout):
         raise RuntimeError("Pas de connexion Internet (ou service inaccessible) : le résumé en ligne est indisponible.")
 
 
+def _get(url, headers, opener, timeout):
+    req = urllib.request.Request(url, method="GET", headers={"user-agent": "soundscope/1.0", **headers})
+    try:
+        with opener(req, timeout=timeout) as r:
+            return json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        raise _HttpError(e.code, "")
+    except urllib.error.URLError:
+        raise RuntimeError("Pas de connexion Internet (ou service inaccessible) : le résumé en ligne est indisponible.")
+
+
+_NOT_CHAT = ("whisper", "tts", "guard", "embed", "orpheus", "playai", "image", "live", "audio", "robotics",
+             "computer", "veo", "imagen", "moderation", "safeguard")
+_PREFER = {"groq": ("llama-3.3-70b", "gpt-oss-120b", "qwen", "llama-3.1-8b", "gpt-oss-20b", "llama"),
+           "gemini": ("flash-latest", "3.5-flash", "3-flash", "2.5-flash", "flash")}
+
+
+def _rank(p, ids):
+    """Garde les modèles de discussion et les classe : les préférés d'abord."""
+    ok = [i for i in ids if not any(w in i.lower() for w in _NOT_CHAT)]
+    if p == "gemini":
+        ok = [i for i in ok if "lite" not in i.lower()] + [i for i in ok if "lite" in i.lower()]
+    pref = _PREFER.get(p, ())
+
+    def score(i):
+        for n, w in enumerate(pref):
+            if w in i.lower():
+                return n
+        return len(pref)
+    return sorted(ok, key=score)
+
+
+def available_models(p, key, opener=urllib.request.urlopen, timeout=30):
+    """Modèles de discussion utilisables avec cette clé, du plus recommandé au moins recommandé."""
+    if p == "groq":
+        data = _get("https://api.groq.com/openai/v1/models", {"authorization": f"Bearer {key}"}, opener, timeout)
+        return _rank(p, [m["id"] for m in data.get("data", [])])
+    if p == "gemini":
+        data = _get("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200",
+                    {"x-goog-api-key": key}, opener, timeout)
+        ids = [m["name"].split("/", 1)[-1] for m in data.get("models", [])
+               if "generateContent" in m.get("supportedGenerationMethods", [])]
+        return _rank(p, ids)
+    return []
+
+
 def _groq(prompt, key, model, opener, timeout):
     data = _post("https://api.groq.com/openai/v1/chat/completions", {"authorization": f"Bearer {key}"},
                  {"model": model, "messages": [{"role": "user", "content": prompt}],
-                  "max_tokens": 900, "temperature": 0.3}, opener, timeout)
-    return (data["choices"][0]["message"].get("content") or "").strip()
+                  "max_tokens": 1500, "temperature": 0.3}, opener, timeout)
+    text = data["choices"][0]["message"].get("content") or ""
+    return re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()     # certains modèles montrent leur raisonnement
 
 
 def _gemini(prompt, key, model, opener, timeout):
@@ -140,13 +190,40 @@ def summarize(transcript, provider_name=None, key=None, model=None, opener=urlli
     if not transcript.strip():
         raise RuntimeError("Rien à résumer pour l'instant : parlez d'abord pendant l'écoute.")
     prompt = PROMPT.format(transcript=transcript)
-    last = None
-    for m in _models(p, model):
-        try:
-            return _CALLS[p](prompt, key, m, opener, timeout)
-        except _HttpError as e:
-            if e.code == 404 or (e.code == 400 and "model" in e.detail.lower()):     # modèle retiré : on essaie le suivant
-                last = e
+    tried, last = [], None
+
+    def attempt(models):
+        global last_model
+        nonlocal last
+        for m in models:
+            if m in tried:
                 continue
+            tried.append(m)
+            try:
+                text = _CALLS[p](prompt, key, m, opener, timeout)
+            except _HttpError as e:
+                if e.code == 404 or (e.code == 400 and "model" in e.detail.lower()):   # modèle retiré ou inaccessible
+                    last = e
+                    continue
+                raise RuntimeError(_explain(e)) from None
+            last_model = m
+            return text
+        return None
+
+    text = attempt(_models(p, model))
+    if text is not None:
+        return text
+    if model is None and p in ("groq", "gemini"):                  # on demande au fournisseur ce que la clé permet
+        try:
+            found = available_models(p, key, opener, timeout)
+        except _HttpError as e:
             raise RuntimeError(_explain(e)) from None
+        text = attempt(found[:4])
+        if text is not None:
+            return text
+        if found:
+            raise RuntimeError("Aucun des modèles proposés n'a répondu. Modèles listés pour votre clé : "
+                               + ", ".join(found[:8]))
+        raise RuntimeError("Votre clé ne donne accès à aucun modèle de discussion. Vérifiez sur le site du "
+                           "fournisseur que le compte est actif et que les modèles ne sont pas désactivés.")
     raise RuntimeError("Aucun modèle disponible pour ce fournisseur : " + _explain(last))
