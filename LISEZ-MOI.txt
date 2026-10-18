@@ -1,0 +1,17 @@
+MISE À JOUR : transcription plus rapide + retour immédiat quand on parle
+
+1) Copiez ces fichiers dans noise_project en acceptant de remplacer les anciens :
+     app.py
+     noise_detect/asr.py
+     noise_detect/pipeline.py
+     noise_detect/ui.py
+     tests/test_ui.py
+     tests/test_asr_speed.py     (nouveau)
+
+2) Modifiez noise_detect/config.py (voir la conversation) :
+     VAD_END_SILENCE_BLOCKS = 15
+     + ajouter WHISPER_BEAM = 1 et WHISPER_THREADS = 0 à la fin
+     + (conseillé) WHISPER_MODEL = "base"
+
+3) python -m pytest tests     -> doit afficher 83 passed, 1 skipped
+4) streamlit run app.py
