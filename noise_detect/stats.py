@@ -1,3 +1,4 @@
+import io
 import threading
 import time
 from collections import Counter, defaultdict, deque
@@ -20,27 +21,48 @@ class Tracker:
         self.anchors = []                       # animateur(s) : leur parole définit la discussion
         self.timing = None                      # durée de chaque étape de la dernière phrase
         self.context = None                     # TopicContext, créé au besoin
+        # --- durées cumulées par personne et par catégorie (en secondes) ---
+        self.dur_info  = defaultdict(float)     # durée totale des phrases « information »
+        self.dur_bruit = defaultdict(float)     # durée totale des phrases « bruit »
+        self.dur_cri   = defaultdict(float)     # durée totale des phrases « cri »
 
     def add(self, speaker, db, label, text="", lang="?", note="", dur=0.0):
         with self.lock:
             self.db[speaker].append(db)
             self.labels[label] += 1
             (self.info if label == "information" else self.noise)[speaker] += 1
+            # ventilation de la durée selon la catégorie
+            if label == "information":
+                self.dur_info[speaker]  += dur
+            elif label == "cri":
+                self.dur_cri[speaker]   += dur
+            else:
+                self.dur_bruit[speaker] += dur
             self.log.appendleft({"personne": speaker, "dB": round(db, 1),
-                                 "type": label, "langue": lang, "texte": text, "note": note})
-            self.history.append({"t": time.time(), "personne": speaker, "dB": round(db, 1), "type": label,
-                                 "texte": text, "dur": dur})
+                                 "type": label, "langue": lang, "texte": text,
+                                 "note": note, "dur": round(dur, 2)})
+            self.history.append({"t": time.time(), "personne": speaker, "dB": round(db, 1),
+                                 "type": label, "texte": text, "dur": dur})
 
     def snapshot(self):
         with self.lock:
             out = {}
             for s in self.speakers:
                 n = self.info[s] + self.noise[s]
+                # durée totale de parole (information + bruit + cri)
+                duree_s = self.dur_info[s] + self.dur_bruit[s] + self.dur_cri[s]
+                # % par durée : bruit = bruit + cri (cohérent avec % par phrases)
+                duree_bruit_s = self.dur_bruit[s] + self.dur_cri[s]
                 out[s] = {
-                    "db": sum(self.db[s]) / len(self.db[s]) if self.db[s] else 0.0,
-                    "noise_pct": 100 * self.noise[s] / n if n else 0.0,
-                    "info_pct": 100 * self.info[s] / n if n else 0.0,
-                    "n": n,
+                    "db":           sum(self.db[s]) / len(self.db[s]) if self.db[s] else 0.0,
+                    # --- statistiques par phrases (comportement existant inchangé) ---
+                    "noise_pct":    100 * self.noise[s] / n if n else 0.0,
+                    "info_pct":     100 * self.info[s] / n if n else 0.0,
+                    "n":            n,
+                    # --- statistiques par durée (nouvelles) ---
+                    "duree_s":      duree_s,
+                    "info_dur_pct": 100 * self.dur_info[s]  / duree_s if duree_s else 0.0,
+                    "bruit_dur_pct":100 * duree_bruit_s     / duree_s if duree_s else 0.0,
                 }
             return out, list(self.log)
 
@@ -51,3 +73,29 @@ class Tracker:
     def history_copy(self):
         with self.lock:
             return list(self.history)
+
+    def to_csv(self) -> bytes:
+        """Retourne le journal complet au format CSV (utf-8-sig pour Excel).
+        Colonnes : heure, personne, niveau_db, categorie, duree_s, transcription."""
+        import pandas as pd
+        with self.lock:
+            rows = list(self.history)
+        if not rows:
+            # CSV vide mais avec en-têtes
+            df = pd.DataFrame(columns=["heure", "personne", "niveau_db",
+                                       "categorie", "duree_s", "transcription"])
+        else:
+            df = pd.DataFrame([
+                {
+                    "heure":         time.strftime("%H:%M:%S", time.localtime(r["t"])),
+                    "personne":      r["personne"],
+                    "niveau_db":     r["dB"],
+                    "categorie":     r["type"],
+                    "duree_s":       round(r.get("dur", 0.0), 2),
+                    "transcription": r["texte"],
+                }
+                for r in rows
+            ])
+        buf = io.StringIO()
+        df.to_csv(buf, index=False, encoding="utf-8-sig")
+        return buf.getvalue().encode("utf-8-sig")

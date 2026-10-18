@@ -84,8 +84,7 @@ Le micro d'un PC ne mesure pas des dB absolus. Il faut l'étalonner :
 ## 5. Comment les mesures sont calculées
 
 - Le micro est écouté en continu et l'audio est découpé en phrases (détection du
-  début et de la fin de parole). Les phrases sous `SILENCE_DB`
-  sont ignorées.
+  début et de la fin de parole). Les phrases sous `SILENCE_DB` sont ignorées.
 - Pour chaque phrase : niveau en dB (étalonné), analyse acoustique parole / bruit / cri
   (`dsp.py`), identification de la personne et transcription Whisper.
 - Décision :
@@ -98,6 +97,22 @@ Le micro d'un PC ne mesure pas des dB absolus. Il faut l'étalonner :
 - Si le traitement prend du retard, la plus ancienne phrase est abandonnée ; le
   compteur « abandonnées » est affiché dans le tableau de bord.
 - **Hypothèse à faire valider par le professeur** : la définition d'« information ».
+
+### Différence entre % par phrases et % par durée
+
+Le tableau de bord affiche deux types de pourcentages pour chaque personne :
+
+| Mesure | Définition | Exemple |
+|---|---|---|
+| **% par phrases** | Nombre de phrases information / nombre total de phrases | 1 phrase info + 1 phrase bruit = 50 % info |
+| **% par durée** | Durée cumulée information / durée totale de parole | 9 s info + 1 s bruit = 90 % info |
+
+Les deux mesures peuvent différer significativement : une longue phrase d'information
+pèse autant qu'une courte dans le % par phrases, mais beaucoup plus dans le % par durée.
+Le % par durée est plus représentatif du temps réellement consacré à chaque catégorie.
+
+Le **temps de parole total** (format `2 min 10 s`) est également affiché par personne.
+Il correspond à la somme des durées de toutes ses phrases (information + bruit + cri).
 
 ## 6. Fichiers
 

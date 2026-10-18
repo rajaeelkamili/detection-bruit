@@ -56,6 +56,14 @@ st.sidebar.caption(f"Silence sous {C.SILENCE_DB:.0f} dB · modèle {C.WHISPER_MO
 
 
 # ------------------------------------------------------------------ onglet « Direct »
+def _fmt_duree(secondes: float) -> str:
+    """Formate une durée en secondes en '2 min 10 s' ou '45 s'."""
+    s = int(secondes)
+    if s < 60:
+        return f"{s} s"
+    return f"{s // 60} min {s % 60:02d} s"
+
+
 @st.fragment(run_every=1)
 def board():
     if "tracker" not in ss:
@@ -75,9 +83,54 @@ def board():
                            latency=getattr(t, "last_proc_s", None),
                            timing=getattr(t, "timing", None)), unsafe_allow_html=True)
     ss.prev = next_prev(snap, log, labels)
+
+    # --- statistiques par durée : temps de parole + % par durée vs % par phrases ---
+    known = {n: s for n, s in snap.items() if n != "Inconnu" and s["n"] > 0}
+    if known and not ss.get("big", False):
+        with st.expander("⏱️ Statistiques par durée", expanded=True):
+            cols = st.columns(len(known))
+            for col, (name, s) in zip(cols, known.items()):
+                with col:
+                    st.markdown(f"**{name}**")
+                    st.caption(f"Temps de parole : {_fmt_duree(s['duree_s'])}")
+                    st.caption(
+                        f"Info — par phrases : {s['info_pct']:.0f} % · par durée : {s['info_dur_pct']:.0f} %"
+                    )
+                    st.caption(
+                        f"Bruit — par phrases : {s['noise_pct']:.0f} % · par durée : {s['bruit_dur_pct']:.0f} %"
+                    )
+
+    # --- graphique d'évolution du niveau dB dans le temps (N derniers points) ---
+    N_POINTS = 60   # nombre de points affichés par personne
+    if not ss.get("big", False):
+        hist = ss.tracker.history_copy()
+        if hist:
+            import pandas as pd
+            # construction d'un DataFrame : une colonne par personne, index = heure
+            rows = [
+                {"heure": r["t"], r["personne"]: r["dB"]}
+                for r in hist[-N_POINTS * len(snap):]
+                if r["personne"] != "Inconnu"
+            ]
+            if rows:
+                df = pd.DataFrame(rows).groupby("heure").first().reset_index()
+                df["heure"] = pd.to_datetime(df["heure"], unit="s").dt.strftime("%H:%M:%S")
+                df = df.set_index("heure")
+                with st.expander("📈 Évolution du niveau dB dans le temps", expanded=False):
+                    st.line_chart(df, height=220)
+
+    # --- journal détaillé + bouton export CSV ---
     if not ss.get("big", False):
         with st.expander("Journal détaillé des analyses"):
             st.markdown(log_table(log), unsafe_allow_html=True)
+        # bouton téléchargement CSV (encodage utf-8-sig pour Excel)
+        csv_bytes = ss.tracker.to_csv()
+        st.download_button(
+            label="⬇️ Télécharger le rapport (CSV)",
+            data=csv_bytes,
+            file_name="rapport_seance.csv",
+            mime="text/csv",
+        )
 
 
 # ------------------------------------------------------------------ onglet « Voix de l'équipe »
