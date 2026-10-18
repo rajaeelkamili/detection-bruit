@@ -1,7 +1,10 @@
-"""Résumé rédigé par un modèle de langage (Claude), optionnel et en ligne.
+"""Résumé de la séance rédigé par un modèle de langage, optionnel et en ligne.
 
-Actif seulement si la variable d'environnement ANTHROPIC_API_KEY est définie. Le texte de la séance
-est alors envoyé à l'API d'Anthropic : à ne faire qu'avec l'accord des personnes qui parlent.
+Fournisseurs gratuits ou payants, choisis selon la clé trouvée dans l'environnement :
+  GROQ_API_KEY       -> Groq (palier gratuit, sans carte bancaire)
+  GEMINI_API_KEY     -> Google Gemini (palier gratuit via Google AI Studio)
+  ANTHROPIC_API_KEY  -> Claude (payant)
+Le texte de la séance est envoyé au fournisseur : à ne faire qu'avec l'accord des personnes.
 Utilise uniquement la bibliothèque standard (aucune installation)."""
 import json
 import os
@@ -10,7 +13,11 @@ import urllib.request
 
 from . import config as C
 
-API_URL = "https://api.anthropic.com/v1/messages"
+PROVIDERS = {
+    "groq": ("GROQ_API_KEY", "Groq (gratuit)"),
+    "gemini": ("GEMINI_API_KEY", "Google Gemini (gratuit)"),
+    "anthropic": ("ANTHROPIC_API_KEY", "Claude (payant)"),
+}
 
 PROMPT = """Tu aides une équipe d'étudiants qui a construit un système de détection de bruit en classe. \
 Voici la transcription automatique (Whisper) d'une séance : chaque ligne indique la personne et le type \
@@ -29,30 +36,117 @@ Réponds en français, de façon concise :
 4. **À noter** : bavardage ou bruit notable, s'il y en a."""
 
 
+def provider():
+    """Fournisseur à utiliser : celui de config.LLM_PROVIDER, ou le premier dont la clé existe."""
+    want = C.LLM_PROVIDER
+    order = [want] if want in PROVIDERS else ["groq", "gemini", "anthropic"]
+    for p in order:
+        if os.environ.get(PROVIDERS[p][0]):
+            return p
+    return None
+
+
 def available():
-    return bool(os.environ.get("ANTHROPIC_API_KEY"))
+    return provider() is not None
 
 
-def summarize(transcript, key=None, model=None, opener=urllib.request.urlopen, timeout=60):
-    key = key or os.environ.get("ANTHROPIC_API_KEY")
-    if not key:
-        raise RuntimeError("Clé ANTHROPIC_API_KEY absente : définissez-la puis relancez l'application.")
-    if not transcript.strip():
-        raise RuntimeError("Rien à résumer pour l'instant : parlez d'abord pendant l'écoute.")
-    body = json.dumps({"model": model or C.LLM_MODEL, "max_tokens": 900,
-                       "messages": [{"role": "user", "content": PROMPT.format(transcript=transcript)}]}).encode("utf-8")
-    req = urllib.request.Request(API_URL, data=body, method="POST", headers={
-        "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"})
+def label(p=None):
+    p = p or provider()
+    return PROVIDERS[p][1] if p else ""
+
+
+class _HttpError(Exception):
+    def __init__(self, code, detail):
+        super().__init__(f"{code} {detail}")
+        self.code, self.detail = code, detail
+
+
+def _post(url, headers, body, opener, timeout):
+    req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), method="POST",
+                                 headers={"content-type": "application/json", "user-agent": "soundscope/1.0", **headers})
     try:
         with opener(req, timeout=timeout) as r:
-            data = json.loads(r.read().decode("utf-8"))
+            return json.loads(r.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         detail = ""
         try:
-            detail = json.loads(e.read().decode("utf-8")).get("error", {}).get("message", "")
+            err = json.loads(e.read().decode("utf-8")).get("error", {})
+            detail = err.get("message", "") if isinstance(err, dict) else str(err)
         except Exception:
             pass
-        raise RuntimeError(f"L'API a répondu une erreur {e.code}. {detail}".strip())
+        raise _HttpError(e.code, detail)
     except urllib.error.URLError:
-        raise RuntimeError("Pas de connexion Internet (ou API inaccessible) : le résumé en ligne est indisponible.")
+        raise RuntimeError("Pas de connexion Internet (ou service inaccessible) : le résumé en ligne est indisponible.")
+
+
+def _groq(prompt, key, model, opener, timeout):
+    data = _post("https://api.groq.com/openai/v1/chat/completions", {"authorization": f"Bearer {key}"},
+                 {"model": model, "messages": [{"role": "user", "content": prompt}],
+                  "max_tokens": 900, "temperature": 0.3}, opener, timeout)
+    return (data["choices"][0]["message"].get("content") or "").strip()
+
+
+def _gemini(prompt, key, model, opener, timeout):
+    data = _post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                 {"x-goog-api-key": key},
+                 {"contents": [{"parts": [{"text": prompt}]}],
+                  "generationConfig": {"maxOutputTokens": 2000, "temperature": 0.3}}, opener, timeout)
+    if not data.get("candidates"):
+        reason = (data.get("promptFeedback") or {}).get("blockReason", "réponse vide")
+        raise RuntimeError(f"Le modèle n'a rien renvoyé ({reason}).")
+    parts = data["candidates"][0].get("content", {}).get("parts", [])
+    return "".join(p.get("text", "") for p in parts).strip()
+
+
+def _anthropic(prompt, key, model, opener, timeout):
+    data = _post("https://api.anthropic.com/v1/messages", {"x-api-key": key, "anthropic-version": "2023-06-01"},
+                 {"model": model, "max_tokens": 900, "messages": [{"role": "user", "content": prompt}]},
+                 opener, timeout)
     return "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text").strip()
+
+
+_CALLS = {"groq": _groq, "gemini": _gemini, "anthropic": _anthropic}
+
+
+def _models(p, model):
+    """Modèles à essayer dans l'ordre : les noms changent souvent, on a donc des solutions de repli."""
+    if model:
+        return [model]
+    cands = {"groq": [C.GROQ_MODEL, "llama-3.1-8b-instant"],
+             "gemini": [C.GEMINI_MODEL, "gemini-flash-latest", "gemini-3.5-flash", "gemini-3-flash-preview",
+                        "gemini-2.5-flash"],
+             "anthropic": [C.LLM_MODEL]}[p]
+    return list(dict.fromkeys(cands))
+
+
+def _explain(e):
+    if e.code in (401, 403):
+        return "Clé refusée : vérifiez qu'elle est copiée en entier et qu'elle est active."
+    if e.code == 429:
+        return "Limite gratuite atteinte : attendez une minute puis réessayez."
+    if e.code >= 500:
+        return "Le service est momentanément indisponible : réessayez dans un instant."
+    return f"Le service a répondu une erreur {e.code}. {e.detail}".strip()
+
+
+def summarize(transcript, provider_name=None, key=None, model=None, opener=urllib.request.urlopen, timeout=60):
+    p = provider_name or provider()
+    if p is None:
+        raise RuntimeError("Aucune clé d'API trouvée : définissez GROQ_API_KEY ou GEMINI_API_KEY "
+                           "puis relancez l'application.")
+    key = key or os.environ.get(PROVIDERS[p][0])
+    if not key:
+        raise RuntimeError(f"Clé {PROVIDERS[p][0]} absente : définissez-la puis relancez l'application.")
+    if not transcript.strip():
+        raise RuntimeError("Rien à résumer pour l'instant : parlez d'abord pendant l'écoute.")
+    prompt = PROMPT.format(transcript=transcript)
+    last = None
+    for m in _models(p, model):
+        try:
+            return _CALLS[p](prompt, key, m, opener, timeout)
+        except _HttpError as e:
+            if e.code == 404 or (e.code == 400 and "model" in e.detail.lower()):     # modèle retiré : on essaie le suivant
+                last = e
+                continue
+            raise RuntimeError(_explain(e)) from None
+    raise RuntimeError("Aucun modèle disponible pour ce fournisseur : " + _explain(last))

@@ -1,5 +1,4 @@
-"""Traitement du signal fait maison : MFCC + détection parole / bruit / cri.
-Auteure : Safaa (prototype VoiceTrack), intégré tel quel dans le projet commun."""
+"""Traitement du signal fait maison : MFCC + détection parole / bruit / cri."""
 import numpy as np
 from scipy.fft import dct, rfft, irfft
 

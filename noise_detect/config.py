@@ -34,7 +34,7 @@ SHORT_MIN_AVG_LOGPROB = -0.5
 # --- Langues autorisées (Whisper se trompe parfois : le darija détecté « albanais ») ---
 LANGUAGES = ["fr", "ar", "en"]     # ajouter ici une langue si le prof le demande
 
-# --- Découpage par phrase (détection d'activité vocale, algorithme de Safaa) ---
+# --- Découpage par phrase (détection d'activité vocale ---
 BLOCK = 512                  # taille des blocs audio (~32 ms)
 VAD_MIN_THR = 0.015          # seuil minimal de détection de voix (RMS, échelle -1..1)
 VAD_FLOOR_MULT = 3.5         # seuil = 3,5 x bruit de fond estimé
@@ -48,7 +48,7 @@ MIN_WORDS_ACOUSTIC_BRUIT = 4  # si l'acoustique dit « bruit », il faut au moin
 
 
 # --- Moteur d'identification des voix ---------------------------------------
-# "resemblyzer" (réseau de neurones, nécessite torch) ou "gmm" (MFCC + GMM de Safaa, sans torch).
+# "resemblyzer" (réseau de neurones, nécessite torch) ou "gmm" (MFCC + GMM , sans torch).
 # Se choisit par PC, sans modifier le code :  $env:SPEAKER_BACKEND = "gmm"   (PowerShell)
 import os
 SPEAKER_BACKEND = os.environ.get("SPEAKER_BACKEND", "resemblyzer")
@@ -91,3 +91,8 @@ WHISPER_THREADS = 0          # 0 = automatique ; sinon nombre de coeurs du proce
 
 # --- Résumé par modèle de langage (optionnel, en ligne) ------------------------
 LLM_MODEL = "claude-haiku-4-5-20251001"   # rapide et économique ; clé : variable ANTHROPIC_API_KEY
+
+# --- Résumé par modèle de langage : fournisseur et modèles --------------------
+LLM_PROVIDER = "auto"                     # "auto" (première clé trouvée), "groq", "gemini" ou "anthropic"
+GROQ_MODEL = "llama-3.3-70b-versatile"    # palier gratuit de Groq (le nom peut changer)
+GEMINI_MODEL = "gemini-flash-latest"      # palier gratuit de Google AI Studio (le nom peut changer)

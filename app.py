@@ -154,14 +154,21 @@ def insights_tab():
     st.download_button("⬇️ Télécharger le résumé (.md)", data=insights.to_markdown(insights.analyze(hist), C.APP_NAME),
                        file_name="resume_seance.md", mime="text/markdown")
     st.markdown("---")
-    st.markdown("#### ✨ Résumé rédigé par l'IA (Claude) — optionnel, en ligne")
+    st.markdown("#### ✨ Résumé rédigé par un modèle de langage — optionnel, en ligne")
     if not llm.available():
-        st.info("Pour l'activer : obtenez une clé d'API Anthropic, puis dans PowerShell avant de lancer l'application : "
-                '`$env:ANTHROPIC_API_KEY = "votre-clé"`. Sans clé, l\'analyse ci-dessus reste disponible.')
+        st.info("Pour l'activer gratuitement : créez une clé sur console.groq.com/keys (Groq) ou sur "
+                "aistudio.google.com (Google Gemini), puis dans PowerShell avant de lancer l'application : "
+                '`$env:GROQ_API_KEY = "votre-clé"` (ou `$env:GEMINI_API_KEY`). '
+                "Sans clé, l'analyse ci-dessus reste disponible.")
         return
-    ok = st.checkbox("J'ai l'accord des personnes : le texte de la séance sera envoyé à l'API d'Anthropic", key="llm_ok")
+    prov = llm.provider()
+    st.caption(f"Fournisseur détecté : {llm.label(prov)}")
+    if prov == "gemini":
+        st.warning("Selon les conditions du palier gratuit de Google, les textes envoyés peuvent servir à améliorer "
+                   "ses produits : vérifiez avant de l'utiliser avec la voix d'autres personnes.")
+    ok = st.checkbox(f"J'ai l'accord des personnes : le texte de la séance sera envoyé à {llm.label(prov)}", key="llm_ok")
     if st.button("✨ Générer le résumé IA", disabled=not ok or not hist):
-        with st.spinner("L'IA rédige le résumé…"):
+        with st.spinner("Le modèle rédige le résumé…"):
             try:
                 ss.llm_text = llm.summarize(insights.format_transcript(hist))
             except RuntimeError as e:
