@@ -85,3 +85,17 @@ def test_without_any_reference_a_cautious_general_rule_applies():
     assert R.judge("ok merci beaucoup salut", "Rajae", tr, now=0)[0] == "bavardage"
     label, note = R.judge("la croissance économique dépend fortement des investissements industriels", "Rajae", tr, now=1)
     assert label == "information" and "aucun sujet" in note
+
+
+
+def test_small_transcription_mistakes_on_course_words_still_count():
+    for text in ("on parle de l'échantillonage du signal", "la quantifiquation utilise huit niveaux",
+                 "le transistore commande la bobine"):
+        n, found = R.topic_hits(text)
+        assert n >= 1 and any(f.endswith("≈") for f in found), text
+
+
+def test_fuzzy_matching_does_not_turn_chatter_into_information():
+    for text in ("tu as vu le match hier soir", "on va manger à la maison ce midi", "il fait chaud dans la salle",
+                 "il parle toujours de son match"):
+        assert R.topic_hits(text)[0] == 0, text

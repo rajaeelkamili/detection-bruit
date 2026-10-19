@@ -97,7 +97,6 @@ capteur de température
 # --- traitement du signal, son, bruit
 signal
 signaux
-son
 sonore
 bruit
 décibel
