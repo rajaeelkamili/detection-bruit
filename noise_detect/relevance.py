@@ -5,6 +5,7 @@ la discussion ; « bruit » = bavardage sans importance.
 Méthode (simple, transparente, hors ligne) : on compte les mots de la phrase qui appartiennent
 à la référence du sujet. Références possibles (cumulables) : sujet saisi dans le tableau de bord,
 parole de l'animateur apprise en direct, vocabulaire du cours (topic_terms.txt, optionnel)."""
+import difflib
 import os
 import re
 import time
@@ -19,7 +20,7 @@ nous vous ils elles je tu il elle on se si ne pas plus tres mais donc car alors 
 """.split())
 
 _TATWEEL = "\u0640"
-
+FUZZY_CUTOFF = 0.85                    # ressemblance minimale (0 à 1) pour la tolérance aux erreurs de transcription
 
 def normalize(text):
     """Minuscules, sans accents ni voyelles arabes, lettres arabes unifiées, ponctuation -> espaces."""
@@ -91,8 +92,18 @@ def topic_hits(text, topic_text="", use_lexicon=True):
     for w in dict.fromkeys(tokens(topic_text)):
         if len(w) >= 3 and w not in STOPWORDS and w in seq and w not in found:
             found.append(w)
+    # Whisper se trompe souvent d'une lettre sur les mots techniques (« échantillonage », « transistore ») :
+    # un mot LONG (7 lettres ou plus) presque identique à un terme du cours compte aussi (signalé par « ≈ »).
+    # Les mots courts sont exclus : « parle » ressemble trop à « parole » et ferait passer du bavardage.
+    singles = [t[0] for t in (_terms() if use_lexicon else []) if len(t) == 1 and len(t[0]) >= 7]
+    singles += [w for w in dict.fromkeys(tokens(topic_text)) if len(w) >= 7 and w not in STOPWORDS]
+    already = set(" ".join(found).split())
+    for tok in dict.fromkeys(seq):
+        if len(tok) >= 7 and tok not in STOPWORDS and tok not in singles and tok not in already:
+            close = difflib.get_close_matches(tok, singles, n=1, cutoff=FUZZY_CUTOFF)
+            if close and close[0] not in found:
+                found.append(close[0] + "≈")
     return len(found), found
-
 
 # Mots de politesse / remplissage : ils ne comptent jamais comme « contenu »
 CHATTER_MARKERS = set(normalize("""salut bonjour bonsoir coucou merci svp ok okay oui non ouais bon bien voila alors
