@@ -107,3 +107,11 @@ def test_timing_of_each_step_is_recorded():
     process_segment(_voice(), tr, Spk(), Asr(Transcript("le relais commande la lampe", 0.1, -0.2, "fr")))
     t = tr.timing
     assert set(t) == {"audio", "acoustique", "voix", "texte", "passes"} and abs(t["audio"] - 2.0) < 1e-6
+
+
+def test_real_speech_judged_as_noise_by_acoustics_is_still_identified():
+    noise_like = (0.3 * np.random.default_rng(1).standard_normal(2 * SR)).astype(np.float32)     # l'acoustique dit « bruit »
+    tr = Tracker(["H1"])
+    process_segment(noise_like, tr, Spk(), Asr(Transcript("le relais commande la lampe avec ESP32 ici", 0.1, -0.2, "fr")))
+    row = tr.snapshot()[1][0]
+    assert row["personne"] == "H1" and row["type"] == "information"          # Whisper a bien reconnu de la parole

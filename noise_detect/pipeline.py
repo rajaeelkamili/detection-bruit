@@ -30,7 +30,7 @@ class Windower:
 
 
 def process_segment(audio, tracker, spk, asr):
-    """Traite une phrase : dB, analyse acoustique, qui parle, transcription, décision.
+    """Traite une phrase : dB, analyse acoustique, transcription, qui parle, décision.
     Retourne True si le segment a été compté. Les durées de chaque étape sont gardées dans
     tracker.timing pour savoir où part le temps."""
     t0 = time.time()
@@ -39,14 +39,17 @@ def process_segment(audio, tracker, spk, asr):
         return False
     acoustic = dsp.decide(dsp.analyze(audio))          # 'bruit' | 'cri' | 'parole?'
     t1 = time.time()
-    who = "Inconnu" if acoustic == "bruit" else spk.identify(audio)[0]   # un bruit n'a pas de voix à identifier
-    t2 = time.time()
     t = asr.transcribe(audio)
-    t3 = time.time()
-    tracker.timing = {"audio": len(audio) / C.SAMPLE_RATE, "acoustique": t1 - t0, "voix": t2 - t1,
-                      "texte": t3 - t2, "passes": getattr(asr, "last_passes", 1)}
+    t2 = time.time()
     label = classify(t)
     words = len(t.text.split())
+    # Un son jugé « bruit » par l'acoustique n'a pas de voix à identifier, SAUF si Whisper y a reconnu
+    # de la vraie parole (voix basse, salle bruyante) : on identifie alors la personne.
+    speech_like = acoustic != "bruit" or (label == "information" and words >= C.MIN_WORDS)
+    who = spk.identify(audio)[0] if speech_like else "Inconnu"
+    t3 = time.time()
+    tracker.timing = {"audio": len(audio) / C.SAMPLE_RATE, "acoustique": t1 - t0, "voix": t3 - t2,
+                      "texte": t2 - t1, "passes": getattr(asr, "last_passes", 1)}
     if acoustic == "bruit" and label == "information" and words < C.MIN_WORDS_ACOUSTIC_BRUIT:
         label = "bruit"                                 # texte court inventé sur du bruit
     elif acoustic == "cri" and label != "information":
@@ -55,8 +58,7 @@ def process_segment(audio, tracker, spk, asr):
     if label == "information" and C.TOPIC_FILTER:       # parole fiable : est-ce dans la discussion ?
         label, note = relevance.judge(t.text, who, tracker)
     tracker.add(who, db, label, t.text, t.language, note, dur=len(audio) / C.SAMPLE_RATE)
-    return True
-
+    return True 
 
 process_window = process_segment                        # ancien nom, conservé
 
