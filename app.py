@@ -67,7 +67,14 @@ def _fmt_duree(secondes: float) -> str:
 @st.fragment(run_every=1)
 def board():
     if "tracker" not in ss:
-        st.info("Choisissez la source à gauche puis cliquez sur « ▶ Démarrer ».")
+        st.markdown(
+            '<div class="empty-state">'
+            '<div class="empty-icon">🎙️</div>'
+            '<h3>Prêt à écouter</h3>'
+            '<p>Choisissez la source à gauche puis cliquez sur « ▶ Démarrer »<br>'
+            'pour analyser qui parle et ce qui se dit.</p></div>',
+            unsafe_allow_html=True
+        )
         return
     ss.tracker.topic_text = ss.get("topic", "")
     ss.tracker.use_lexicon = ss.get("lex", C.USE_LEXICON)
