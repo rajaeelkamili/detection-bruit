@@ -1,0 +1,445 @@
+.dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gutter-lg);
+  width: 100%;
+}
+
+.droppedWarning {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-lg);
+  background: var(--semantic-warning-bg);
+  color: var(--semantic-warning-text);
+  border: 1px solid var(--semantic-warning);
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+}
+
+/* 5 Tuiles Métriques */
+.metricsGrid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: var(--gutter);
+}
+
+.metricCard {
+  background: var(--surface-container-lowest);
+  border: 1px solid var(--surface-stroke);
+  border-radius: var(--radius-3xl);
+  box-shadow: var(--shadow-level-1);
+  padding: var(--space-md);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 105px;
+  box-sizing: border-box;
+}
+
+.metricHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.metricLabel {
+  font-family: var(--font-body);
+  font-size: var(--text-label-uppercase);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+
+.metricIconWrap {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.iconNeutral {
+  background: var(--surface-container);
+  color: var(--text-secondary);
+}
+
+.iconInfo {
+  background: #00835a;
+  color: #ffffff;
+}
+
+.iconBav {
+  background: #d8e2ff;
+  color: #0058be;
+}
+
+.iconNoise {
+  background: #ffdad6;
+  color: #ba1a1a;
+}
+
+.iconAvg {
+  background: #e4dfff;
+  color: #543fd6;
+}
+
+.metricValueRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: var(--space-xs);
+}
+
+.metricValue {
+  font-family: var(--font-body);
+  font-size: var(--text-metric-huge);
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1;
+  font-feature-settings: "tnum" 1;
+}
+
+.metricUnit {
+  font-family: var(--font-heading);
+  font-size: var(--text-headline-md);
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.metricCaption {
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  color: var(--text-outline);
+  font-weight: 500;
+}
+
+.captionOptimal {
+  color: var(--semantic-calm);
+}
+
+.captionModerate {
+  color: var(--semantic-chatter);
+}
+
+.captionThreshold {
+  color: var(--primary-core);
+}
+
+/* Panneau Dual Bento (12 cols) */
+.dualBentoGrid {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  gap: var(--gutter);
+}
+
+.orbCard {
+  background: var(--surface-container-lowest);
+  border: 1px solid var(--surface-stroke);
+  border-radius: var(--radius-3xl);
+  box-shadow: var(--shadow-level-1);
+  padding: var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  overflow: visible;
+  box-sizing: border-box;
+}
+
+.orbCardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 2;
+  margin-bottom: var(--space-xs);
+}
+
+.cardTitleWrap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.cardTitle {
+  font-family: var(--font-heading);
+  font-size: var(--text-title-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.infoIcon {
+  color: var(--text-outline);
+}
+
+.realtimeBadge {
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  background: var(--surface-container-low);
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: var(--text-label-uppercase);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* Zone dédiée à l'orbe : hauteur fixe ~260 px, centrée, overflow visible pour le halo */
+.orbSection {
+  width: 100%;
+  height: 260px;
+  min-height: 260px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: visible;
+}
+
+/* Pastille d'état SOUS l'orbe (jamais dessus) */
+.statusPillWrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: var(--space-xs) 0 var(--space-sm) 0;
+  z-index: 2;
+}
+
+.statePill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0.4rem 1.15rem;
+  border-radius: var(--radius-full);
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+
+.pulseDot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: currentColor;
+  animation: pulse 1.5s infinite ease-in-out;
+}
+
+.stateInactive {
+  background: var(--surface-container-high);
+  color: #818cf8;
+  border: 1px solid rgba(129, 140, 248, 0.25);
+}
+
+.stateCalm {
+  background: rgba(16, 185, 129, 0.12);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.stateDialogue {
+  background: rgba(59, 130, 246, 0.12);
+  color: #3b82f6;
+  border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+.stateNoisy {
+  background: rgba(245, 158, 11, 0.12);
+  color: #f59e0b;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.stateCritical {
+  background: rgba(239, 68, 68, 0.12);
+  color: #ef4444;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+/* Légende des 4 zones acoustiques */
+.semanticScale {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  padding-top: var(--space-xs);
+  z-index: 2;
+}
+
+.scaleStep {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 6px;
+  border-radius: var(--radius-md);
+  background: var(--surface-container-low);
+  border: 1.5px solid transparent;
+  opacity: 0.55;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Mise en valeur de la zone active (fond teinté, bordure colorée, légère montée en échelle) */
+.stepActiveCalm {
+  opacity: 1;
+  background: rgba(16, 185, 129, 0.12);
+  border-color: #10b981;
+  transform: scale(1.03);
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.2);
+}
+
+.stepActiveDialogue {
+  opacity: 1;
+  background: rgba(59, 130, 246, 0.12);
+  border-color: #3b82f6;
+  transform: scale(1.03);
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.2);
+}
+
+.stepActiveNoisy {
+  opacity: 1;
+  background: rgba(245, 158, 11, 0.12);
+  border-color: #f59e0b;
+  transform: scale(1.03);
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.2);
+}
+
+.stepActiveScream {
+  opacity: 1;
+  background: rgba(239, 68, 68, 0.12);
+  border-color: #ef4444;
+  transform: scale(1.03);
+  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.2);
+}
+
+.scaleDot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+}
+
+.dotCalm { background: #10b981; }
+.dotDialogue { background: #3b82f6; }
+.dotNoisy { background: #f59e0b; }
+.dotScream { background: #ef4444; }
+
+.stepTitle {
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+
+.stepRange {
+  font-family: var(--font-body);
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.chartCol {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Split Bento Grid (12 cols) */
+.splitBentoGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--gutter);
+}
+
+/* Section Analyse individuelle (4 cartes) */
+.speakersSection {
+  background: var(--surface-container-lowest);
+  border: 1px solid var(--surface-stroke);
+  border-radius: var(--radius-3xl);
+  box-shadow: var(--shadow-level-1);
+  padding: var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  box-sizing: border-box;
+}
+
+.speakersHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.speakersTitleMeta {
+  display: flex;
+  flex-direction: column;
+}
+
+.speakersTitle {
+  font-family: var(--font-heading);
+  font-size: var(--text-title-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.speakersSubtitle {
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  color: var(--text-secondary);
+}
+
+.reportLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--primary-core);
+  text-decoration: none;
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.reportLink:hover {
+  color: var(--primary-hover);
+  transform: translateX(2px);
+}
+
+.speakersGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--gutter);
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(1.2); }
+}
+
+/* Responsive */
+@media (max-width: 1280px) {
+  .dualBentoGrid {
+    grid-template-columns: 1fr;
+  }
+  .splitBentoGrid {
+    grid-template-columns: 1fr;
+  }
+  .speakersGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .metricsGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .metricsGrid {
+    grid-template-columns: 1fr;
+  }
+  .speakersGrid {
+    grid-template-columns: 1fr;
+  }
+}

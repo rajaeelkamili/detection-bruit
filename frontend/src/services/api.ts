@@ -1,0 +1,242 @@
+/**
+ * Service API REST — SoundScope.
+ *
+ * Implémente tous les appels HTTP définis dans docs/api_contract.md.
+ * Si le mode MOCK est activé (isMock ou VITE_USE_MOCK), retourne directement
+ * des données générées par src/mocks sans effectuer de requête réseau.
+ */
+import { API_BASE_URL } from "../config";
+import type {
+  AppConfig,
+  ConfigPatch,
+  EnrollResult,
+  HistoryResponse,
+  InsightsResult,
+  LlmRequest,
+  LlmResponse,
+  OkResponse,
+  QuickTestResult,
+  SessionSnapshot,
+  SpeakerProfile,
+  StartSessionRequest,
+} from "../types";
+import {
+  mockConfig,
+  mockEnrollResult,
+  mockHistory,
+  mockInsights,
+  mockQuickTest,
+  mockSnapshot,
+  mockSpeakerProfiles,
+} from "../mocks";
+import { useSessionStore } from "../stores/sessionStore";
+
+class ApiClient {
+  private get isMock(): boolean {
+    return useSessionStore.getState().isMock;
+  }
+
+  private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+    const url = `${API_BASE_URL}${endpoint}`;
+    try {
+      const response = await fetch(url, {
+        ...options,
+        headers: {
+          "Content-Type": "application/json",
+          ...(options.headers || {}),
+        },
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || errorData.error || `Erreur HTTP ${response.status}`);
+      }
+
+      useSessionStore.getState().setBackendReachable(true);
+      return await response.json();
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === "TypeError") {
+        // Backend injoignable
+        useSessionStore.getState().setBackendReachable(false);
+      }
+      throw err;
+    }
+  }
+
+  // --- Configuration ---
+
+  async getConfig(): Promise<AppConfig> {
+    if (this.isMock) return mockConfig();
+    return this.request<AppConfig>("/api/config");
+  }
+
+  async updateConfig(patch: ConfigPatch): Promise<OkResponse> {
+    if (this.isMock) return { ok: true, message: "Configuration mock mise à jour" };
+    return this.request<OkResponse>("/api/config", {
+      method: "PATCH",
+      body: JSON.stringify(patch),
+    });
+  }
+
+  // --- Session ---
+
+  async startSession(mode: "mic" | "demo"): Promise<OkResponse> {
+    if (this.isMock) {
+      useSessionStore.getState().setStatus("running");
+      return { ok: true, message: `Session mock démarrée en mode ${mode}` };
+    }
+    const body: StartSessionRequest = { mode };
+    return this.request<OkResponse>("/api/session/start", {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+  }
+
+  async stopSession(): Promise<OkResponse> {
+    if (this.isMock) {
+      useSessionStore.getState().setStatus("stopped");
+      return { ok: true, message: "Session mock arrêtée" };
+    }
+    return this.request<OkResponse>("/api/session/stop", {
+      method: "POST",
+    });
+  }
+
+  async getSnapshot(): Promise<SessionSnapshot> {
+    if (this.isMock) return mockSnapshot();
+    return this.request<SessionSnapshot>("/api/session/snapshot");
+  }
+
+  async getHistory(): Promise<HistoryResponse> {
+    if (this.isMock) {
+      const hist = mockHistory(10);
+      return { history: hist, total: hist.length };
+    }
+    return this.request<HistoryResponse>("/api/session/history");
+  }
+
+  async uploadDemoWav(wavBlob: Blob): Promise<OkResponse> {
+    if (this.isMock) return { ok: true, message: "Fichier WAV mock traité" };
+
+    const formData = new FormData();
+    formData.append("file", wavBlob, "demo.wav");
+
+    const response = await fetch(`${API_BASE_URL}/api/session/demo-wav`, {
+      method: "POST",
+      body: formData,
+    });
+    if (!response.ok) throw new Error("Échec upload WAV démo");
+    return response.json();
+  }
+
+  // --- Locuteurs ---
+
+  async listSpeakers(): Promise<SpeakerProfile[]> {
+    if (this.isMock) return mockSpeakerProfiles();
+    return this.request<SpeakerProfile[]>("/api/speakers");
+  }
+
+  async addSpeaker(name: string): Promise<OkResponse> {
+    if (this.isMock) return { ok: true, message: `${name} ajouté (mock)` };
+    return this.request<OkResponse>("/api/speakers", {
+      method: "POST",
+      body: JSON.stringify({ name }),
+    });
+  }
+
+  async deleteSpeaker(name: string): Promise<OkResponse> {
+    if (this.isMock) return { ok: true, message: `${name} supprimé (mock)` };
+    return this.request<OkResponse>(`/api/speakers/${encodeURIComponent(name)}`, {
+      method: "DELETE",
+    });
+  }
+
+  async getProfile(name: string): Promise<SpeakerProfile> {
+    if (this.isMock) {
+      const found = mockSpeakerProfiles().find((p) => p.name === name);
+      return (
+        found || {
+          name,
+          enrolled: false,
+          backend: null,
+          enrolled_at: null,
+          quality: "",
+          frames: null,
+        }
+      );
+    }
+    return this.request<SpeakerProfile>(`/api/speakers/${encodeURIComponent(name)}/profile`);
+  }
+
+  async enrollSpeaker(name: string, wavBlob: Blob): Promise<EnrollResult> {
+    if (this.isMock) return mockEnrollResult(name);
+
+    const formData = new FormData();
+    formData.append("file", wavBlob, `${name}.wav`);
+
+    const response = await fetch(
+      `${API_BASE_URL}/api/speakers/${encodeURIComponent(name)}/enroll`,
+      {
+        method: "POST",
+        body: formData,
+      }
+    );
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.detail || "Échec de l'enrôlement vocal");
+    }
+    return response.json();
+  }
+
+  async quickTest(wavBlob: Blob): Promise<QuickTestResult> {
+    if (this.isMock) return mockQuickTest();
+
+    const formData = new FormData();
+    formData.append("file", wavBlob, "quick-test.wav");
+
+    const response = await fetch(`${API_BASE_URL}/api/speakers/quick-test`, {
+      method: "POST",
+      body: formData,
+    });
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.detail || "Échec du test rapide");
+    }
+    return response.json();
+  }
+
+  // --- Insights & LLM ---
+
+  async getInsights(): Promise<InsightsResult> {
+    if (this.isMock) return mockInsights();
+    return this.request<InsightsResult>("/api/insights");
+  }
+
+  async summarizeLlm(provider?: "groq" | "gemini" | "anthropic" | null): Promise<LlmResponse> {
+    if (this.isMock) {
+      return {
+        text: "## Résumé IA (Simulation Mock)\n\nLa discussion a porté sur les capteurs et le relais.",
+        model: "mock-llm-v1",
+        provider: provider || "mock",
+      };
+    }
+    const body: LlmRequest = { provider };
+    return this.request<LlmResponse>("/api/llm/summarize", {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+  }
+
+  // --- URLs d'export ---
+
+  getCsvExportUrl(): string {
+    return `${API_BASE_URL}/api/export/csv`;
+  }
+
+  getMarkdownExportUrl(): string {
+    return `${API_BASE_URL}/api/export/markdown`;
+  }
+}
+
+export const api = new ApiClient();
+

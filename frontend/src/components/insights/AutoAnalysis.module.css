@@ -1,0 +1,135 @@
+.card {
+  background: var(--surface-container-lowest);
+  border: 1px solid var(--surface-stroke);
+  border-radius: var(--radius-3xl);
+  box-shadow: var(--shadow-level-1);
+  padding: var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  box-sizing: border-box;
+}
+
+.topSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.labelUppercase {
+  font-family: var(--font-body);
+  font-size: var(--text-label-uppercase);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-outline);
+}
+
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-full);
+  background: var(--surface-container);
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+}
+
+.statusDot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+}
+
+.dotPending {
+  background: var(--text-outline);
+}
+
+.dotReady {
+  background: var(--semantic-calm);
+}
+
+.topicHeading {
+  font-family: var(--font-heading);
+  font-size: var(--text-headline-lg);
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-top: var(--space-xs);
+  line-height: 1.25;
+}
+
+.metricsPillWell {
+  background: var(--surface-container-low);
+  border-radius: var(--radius-xl);
+  padding: 0.85rem 1.25rem;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  color: var(--text-secondary);
+}
+
+.metricItem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-feature-settings: "tnum" 1;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+}
+
+.dotInfo {
+  background: var(--semantic-chatter);
+}
+
+.dotBav {
+  background: #00835a;
+}
+
+.dotNoise {
+  background: var(--semantic-noise);
+}
+
+.dividerDot {
+  color: var(--outline-variant);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--surface-stroke);
+  padding-top: var(--space-xs);
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+}
+
+.streamStatus {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+}
+
+.hourglassIcon {
+  color: var(--text-outline);
+}
+
+.thresholdNote {
+  color: var(--text-outline);
+}

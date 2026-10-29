@@ -1,0 +1,53 @@
+.container {
+  position: relative;
+  width: 190px;
+  height: 190px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.diffuseGlow {
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  border-radius: 9999px;
+  filter: blur(20px);
+  pointer-events: none;
+  animation: glowPulse 3s infinite ease-in-out;
+}
+
+.svg {
+  position: relative;
+  z-index: 2;
+  overflow: visible;
+}
+
+.centerDisc {
+  transition: fill 0.3s ease;
+}
+
+.progressArc {
+  transition: stroke-dashoffset 0.25s ease, stroke 0.3s ease;
+}
+
+@keyframes glowPulse {
+  0%, 100% {
+    opacity: 0.7;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .diffuseGlow {
+    animation: none !important;
+  }
+  .progressArc {
+    transition: none !important;
+  }
+}
+
