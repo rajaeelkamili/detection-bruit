@@ -1,3 +1,5 @@
+import threading
+
 import numpy as np
 from . import config as C
 from .classify import Transcript
@@ -13,6 +15,9 @@ def pick_language(all_probs, allowed):
 
 
 class ASR:
+    _lock = threading.Lock()              # un seul calcul Whisper à la fois (texte final et texte provisoire)
+    last_language = None
+
     def __init__(self):
         stub_av()                              # contourne `av` si Windows le bloque
         from faster_whisper import WhisperModel
@@ -29,9 +34,17 @@ class ASR:
         raise last
 
     def _run(self, audio, language):
-        segs, info = self.model.transcribe(audio, language=language, beam_size=C.WHISPER_BEAM,
-                                           vad_filter=C.WHISPER_VAD)
-        return list(segs), info
+        with ASR._lock:
+            segs, info = self.model.transcribe(audio, language=language, beam_size=C.WHISPER_BEAM,
+                                               vad_filter=C.WHISPER_VAD)
+            return list(segs), info
+
+    def transcribe_live(self, audio: np.ndarray):
+        """Texte provisoire d'une phrase en cours : un seul passage, sans nouvel essai de langue.
+        Utilise la langue de la dernière phrase finale si elle est autorisée. Retourne (texte, langue)."""
+        lang = self.last_language if self.last_language in C.LANGUAGES else None
+        segs, info = self._run(audio.astype("float32"), lang)
+        return " ".join(s.text.strip() for s in segs), info.language
 
     def transcribe(self, audio: np.ndarray) -> Transcript:
         """Une seule passe dans le cas normal : Whisper détecte la langue pendant la transcription.
@@ -51,6 +64,7 @@ class ASR:
             if better:
                 segs, info = self._run(audio, better)
                 self.last_passes = 2
+        self.last_language = info.language
         if not segs:
             return Transcript("", 1.0, -5.0, info.language)
         return Transcript(
