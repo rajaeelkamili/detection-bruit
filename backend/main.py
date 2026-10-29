@@ -1,0 +1,86 @@
+"""Point d'entrée principal de l'application FastAPI — SoundScope Backend.
+
+Pour lancer en développement :
+    uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
+"""
+from __future__ import annotations
+
+import asyncio
+import os
+import sys
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+# Assurer l'inclusion de la racine du projet dans le PYTHONPATH
+_PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if _PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, _PROJECT_ROOT)
+
+from backend.core import settings
+from backend.core.events import on_startup, on_shutdown
+from backend.services.ws_manager import dashboard_manager
+from backend.routers import (
+    audio_ws,
+    dashboard_ws,
+    session,
+    speakers,
+    config,
+    export,
+    llm,
+)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Cycle de vie FastAPI : associe la boucle asyncio au ws_manager et gère startup/shutdown."""
+    loop = asyncio.get_running_loop()
+    dashboard_manager.set_loop(loop)
+    await on_startup()
+    try:
+        yield
+    finally:
+        await on_shutdown()
+
+
+app = FastAPI(
+    title=settings.APP_NAME,
+    description="Backend FastAPI pour l'analyse sonore et transcription de salle de classe en temps réel.",
+    version="0.1.0",
+    lifespan=lifespan,
+)
+
+# Configuration CORS
+# NOTE IMPORTANTE : getUserMedia exige un contexte sécurisé (HTTPS) en dehors de localhost.
+# Permet tous les ports locaux en dev (5173, 5174, etc.) via regex et supporte SOUNDSCOPE_CORS_ORIGIN.
+cors_origins = [settings.CORS_ORIGIN] if settings.CORS_ORIGIN else []
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=cors_origins,
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Enregistrement des routeurs
+app.include_router(audio_ws.router)
+app.include_router(dashboard_ws.router)
+app.include_router(session.router)
+app.include_router(speakers.router)
+app.include_router(config.router)
+app.include_router(export.router)
+app.include_router(llm.router)
+
+
+@app.get("/", tags=["health"])
+async def root():
+    """Vérification de l'état du serveur."""
+    return {
+        "app": settings.APP_NAME,
+        "status": "online",
+        "version": "0.1.0",
+    }
+

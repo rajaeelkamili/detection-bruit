@@ -1,0 +1,86 @@
+import React, { useEffect, useState } from "react";
+import { Sparkles, Download } from "lucide-react";
+import { api } from "../services/api";
+import type { InsightsResult } from "../types";
+import { AutoAnalysis } from "../components/insights/AutoAnalysis";
+import { KeyPhrases } from "../components/insights/KeyPhrases";
+import { SpeakingTime } from "../components/insights/SpeakingTime";
+import { LlmSummary } from "../components/insights/LlmSummary";
+import styles from "./InsightsPage.module.css";
+
+export const InsightsPage: React.FC = () => {
+  const [insights, setInsights] = useState<InsightsResult | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const fetchInsights = async () => {
+    try {
+      setLoading(true);
+      const res = await api.getInsights();
+      setInsights(res);
+    } catch (err) {
+      console.error("Erreur récupération analyse IA :", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchInsights();
+  }, []);
+
+  return (
+    <div className={styles.page}>
+      {/* En-tête de section Bento */}
+      <section className={styles.headerSection}>
+        <div className={styles.headerTitleGroup}>
+          <div className={styles.headerIconWrap}>
+            <Sparkles size={24} />
+          </div>
+          <div className={styles.headerText}>
+            <h1 className={styles.heading}>Analyse IA de la séance</h1>
+            <p className={styles.subheading}>
+              Sujet, vocabulaire récurrent, temps de parole, phrases clés et synthèse
+            </p>
+          </div>
+        </div>
+
+        <a
+          href={api.getMarkdownExportUrl()}
+          download="resume_seance.md"
+          className={styles.downloadBtn}
+        >
+          <Download size={18} />
+          <span>Télécharger le résumé (.md)</span>
+        </a>
+      </section>
+
+      {loading && !insights ? (
+        <div className={styles.loadingCard}>
+          <p>Calcul et extraction de l&apos;analyse acoustique...</p>
+        </div>
+      ) : insights ? (
+        <>
+          {/* Grille des 2 Bento supérieurs (Sujet automatique + Nuage de mots) */}
+          <section className={styles.topDualGrid}>
+            <AutoAnalysis insights={insights} />
+            <KeyPhrases
+              keywords={insights.keywords}
+              expressions={insights.expressions}
+              summary={insights.summary}
+            />
+          </section>
+
+          {/* Synthèse LLM */}
+          <LlmSummary />
+
+          {/* Ventilation du temps de parole */}
+          <SpeakingTime people={insights.people} />
+        </>
+      ) : (
+        <div className={styles.emptyCard}>
+          <p>Aucune donnée de séance disponible pour le moment.</p>
+        </div>
+      )}
+    </div>
+  );
+};

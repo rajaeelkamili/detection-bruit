@@ -1,0 +1,104 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gutter-lg);
+  width: 100%;
+}
+
+.headerSection {
+  background: var(--surface-container-lowest);
+  border: 1px solid var(--surface-stroke);
+  border-radius: var(--radius-3xl);
+  box-shadow: var(--shadow-level-1);
+  padding: 1.5rem 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+  box-sizing: border-box;
+}
+
+.headerTitleGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+}
+
+.headerIconWrap {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-xl);
+  background: var(--surface-container);
+  color: var(--primary-core);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.headerText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.heading {
+  font-family: var(--font-heading);
+  font-size: var(--text-headline-md);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.subheading {
+  font-family: var(--font-body);
+  font-size: var(--text-body-default);
+  color: var(--text-secondary);
+}
+
+.downloadBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 0.65rem 1.25rem;
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-low);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: var(--text-body-default);
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid var(--surface-stroke);
+  transition: all 0.2s ease;
+}
+
+.downloadBtn:hover {
+  background: var(--surface-container);
+  color: var(--primary-core);
+  border-color: var(--primary-core);
+}
+
+.topDualGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--gutter-lg);
+}
+
+.loadingCard,
+.emptyCard {
+  background: var(--surface-container-lowest);
+  border: 1px solid var(--surface-stroke);
+  border-radius: var(--radius-3xl);
+  padding: 3rem;
+  text-align: center;
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: var(--text-body-default);
+}
+
+@media (max-width: 900px) {
+  .topDualGrid {
+    grid-template-columns: 1fr;
+  }
+}

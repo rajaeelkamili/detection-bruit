@@ -1,0 +1,328 @@
+.card {
+  background: var(--surface-container-lowest);
+  border: 1px solid var(--surface-stroke);
+  border-radius: var(--radius-3xl);
+  box-shadow: var(--shadow-level-1);
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  position: relative;
+  overflow: hidden;
+  transition: all 0.2s ease;
+  box-sizing: border-box;
+}
+
+.card:hover {
+  box-shadow: var(--shadow-level-2);
+}
+
+.contentWrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.cardHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-full);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-heading);
+  font-size: var(--text-title-sm);
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  flex-shrink: 0;
+}
+
+.meta {
+  display: flex;
+  flex-direction: column;
+}
+
+.name {
+  font-family: var(--font-heading);
+  font-size: var(--text-title-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.role {
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  color: var(--text-secondary);
+}
+
+.statusBadge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-full);
+  font-family: var(--font-body);
+  font-size: var(--text-label-uppercase);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.statusDot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+}
+
+.badgeEnrolled {
+  background: var(--semantic-calm-bg);
+  color: var(--semantic-calm-text);
+}
+
+.badgeEnrolled .statusDot {
+  background: var(--semantic-calm);
+}
+
+.badgePending {
+  background: var(--surface-container);
+  color: var(--text-secondary);
+}
+
+.badgePending .statusDot {
+  background: var(--text-outline);
+}
+
+.sampleInfo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.45rem 0.75rem;
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-low);
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  color: var(--text-secondary);
+}
+
+.sampleIcon {
+  color: var(--text-outline);
+}
+
+/* Accordéon Détails d-vector */
+.detailsGroup {
+  background: var(--surface-container-low);
+  border-radius: var(--radius-lg);
+  padding: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.detailsSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  user-select: none;
+}
+
+.detailsSummary::-webkit-details-marker {
+  display: none;
+}
+
+.summaryTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-primary);
+}
+
+.detailsIcon {
+  color: var(--primary-core);
+}
+
+.chevron {
+  color: var(--text-outline);
+  transition: transform 0.2s ease;
+}
+
+.detailsGroup[open] .chevron {
+  transform: rotate(180deg);
+}
+
+.detailsBody {
+  margin-top: var(--space-xs);
+  padding-top: var(--space-xs);
+  border-top: 1px solid var(--surface-stroke);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+}
+
+.paramRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.paramRow strong {
+  color: var(--text-primary);
+}
+
+.clarityVal {
+  color: var(--semantic-calm) !important;
+}
+
+/* Actions */
+.actionRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: var(--space-xs);
+}
+
+.btnRecord {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-lg);
+  background: var(--surface-container);
+  color: var(--primary-core);
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.btnRecord:hover:not(:disabled) {
+  background: var(--primary-core);
+  color: #ffffff;
+}
+
+.btnDelete {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-outline);
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.btnDelete:hover:not(:disabled) {
+  color: var(--semantic-noise);
+  background: var(--semantic-noise-bg);
+}
+
+/* Modal Inline Overlay */
+.confirmOverlay {
+  position: absolute;
+  inset: 0;
+  background: var(--header-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: var(--space-md);
+  z-index: 10;
+  border-radius: var(--radius-3xl);
+  box-shadow: var(--shadow-level-2);
+}
+
+.confirmIconWrap {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  background: var(--semantic-noise-bg);
+  color: var(--semantic-noise);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.confirmTextGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 280px;
+}
+
+.confirmTitle {
+  font-family: var(--font-heading);
+  font-size: var(--text-title-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.confirmDesc {
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.confirmBtnGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.btnCancel {
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-lg);
+  background: var(--surface-container);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.btnCancel:hover {
+  background: var(--surface-container-high);
+}
+
+.btnConfirmDanger {
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-lg);
+  background: var(--semantic-noise);
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.25);
+  transition: all 0.2s ease;
+}
+
+.btnConfirmDanger:hover {
+  background: #ba1a1a;
+}
