@@ -1,0 +1,96 @@
+.expander {
+  background: var(--surface-container-lowest);
+  border: 1px solid var(--surface-stroke);
+  border-radius: var(--radius-3xl);
+  box-shadow: var(--shadow-level-1);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.expanderHeader {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.25rem 1.75rem;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-heading);
+  font-size: var(--text-title-sm);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  border-bottom: 1px solid var(--surface-stroke);
+  transition: background 0.2s ease;
+}
+
+.expanderHeader:hover {
+  background: var(--surface-container-low);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--text-primary);
+}
+
+.arrow {
+  color: var(--text-outline);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--gutter);
+  padding: 1.5rem 1.75rem;
+}
+
+.card {
+  background: var(--surface-container-low);
+  border: 1px solid var(--surface-stroke);
+  border-radius: var(--radius-xl);
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.speakerName {
+  font-family: var(--font-heading);
+  font-size: var(--text-body-default);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.duration {
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  color: var(--text-secondary);
+}
+
+.comparison {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+  border-top: 1px solid var(--surface-stroke);
+  padding-top: 6px;
+}
+
+.metricLabel {
+  font-family: var(--font-body);
+  font-size: var(--text-label-uppercase);
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+
+.metricValues {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  color: var(--text-secondary);
+  font-feature-settings: "tnum" 1;
+}

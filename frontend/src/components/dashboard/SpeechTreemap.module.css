@@ -1,0 +1,200 @@
+.card {
+  background: var(--surface-container-lowest);
+  border: 1px solid var(--surface-stroke);
+  border-radius: var(--radius-3xl);
+  box-shadow: var(--shadow-level-1);
+  padding: var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-md);
+  box-sizing: border-box;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.titleMeta {
+  display: flex;
+  flex-direction: column;
+}
+
+.title {
+  font-family: var(--font-heading);
+  font-size: var(--text-title-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.subtitle {
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  color: var(--text-secondary);
+}
+
+.totalBadge {
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  background: var(--surface-container);
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: var(--text-label-uppercase);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.treemapGrid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  grid-template-rows: repeat(6, 1fr);
+  gap: 8px;
+  height: 180px;
+  width: 100%;
+}
+
+.block {
+  border-radius: var(--radius-xl);
+  padding: var(--space-sm) var(--space-md);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  overflow: hidden;
+}
+
+.block:hover {
+  transform: scale(1.015);
+}
+
+.primarySpeaker {
+  grid-column: span 7;
+  grid-row: span 6;
+  padding: var(--space-md);
+}
+
+.secondarySpeaker {
+  grid-column: span 5;
+  grid-row: span 3;
+}
+
+.tertiarySpeaker {
+  grid-column: span 3;
+  grid-row: span 3;
+}
+
+.quaternarySpeaker {
+  grid-column: span 2;
+  grid-row: span 3;
+}
+
+/* Couleurs Persona */
+.ibtissamBlock {
+  background: #00835a;
+  color: #ffffff;
+}
+
+.rajaeBlock {
+  background: #6d5bf0;
+  color: #ffffff;
+}
+
+.houdaBlock {
+  background: #ffdad6;
+  color: #93000a;
+}
+
+.safaaBlock {
+  background: var(--surface-container-highest);
+  color: var(--text-primary);
+}
+
+.defaultBlock {
+  background: var(--surface-container-high);
+  color: var(--text-primary);
+}
+
+.blockTop {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  justify-content: space-between;
+}
+
+.speakerAvatarDisk {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-heading);
+  font-size: 11px;
+  font-weight: 700;
+  color: inherit;
+}
+
+.speakerName {
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  margin-right: auto;
+  margin-left: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.miniPct {
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  font-weight: 700;
+  font-feature-settings: "tnum" 1;
+}
+
+.blockBottom {
+  display: flex;
+  flex-direction: column;
+}
+
+.hugePct {
+  font-family: var(--font-heading);
+  font-size: var(--text-headline-md);
+  font-weight: 700;
+  line-height: 1.1;
+  font-feature-settings: "tnum" 1;
+}
+
+.durationLabel {
+  font-family: var(--font-body);
+  font-size: 11px;
+  opacity: 0.9;
+  white-space: nowrap;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  color: var(--text-outline);
+}
+
+.footerIcon {
+  color: var(--text-outline);
+}
+
+@media (max-width: 640px) {
+  .treemapGrid {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+}
+

@@ -1,0 +1,157 @@
+/* Design system SoundScope — Acoustic Clarity (variables.css) */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
+
+:root {
+  /* Polices */
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-heading: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-family: var(--font-body);
+
+  /* Espacements */
+  --space-xs: 0.25rem;       /* 4px */
+  --space-sm: 0.5rem;        /* 8px */
+  --space-md: 0.75rem;       /* 12px */
+  --space-lg: 1.25rem;       /* 20px */
+  --space-xl: 1.75rem;       /* 28px */
+  --gutter: 1.25rem;         /* 20px */
+  --gutter-lg: 1.5rem;       /* 24px */
+  --margin: 1.5rem;          /* 24px */
+  --margin-desktop: 2.5rem;  /* 40px */
+
+  /* Arrondis (Border Radius) */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;         /* Boutons, inputs, sélecteurs */
+  --radius-xl: 16px;         /* Cartes imbriquées */
+  --radius-2xl: 20px;
+  --radius-3xl: 24px;        /* Bento cards */
+  --radius-full: 9999px;     /* Badges, pills, avatars */
+
+  /* Typographie - Échelle */
+  --text-display-hero: 48px;
+  --text-headline-lg: 32px;
+  --text-headline-md: 22px;
+  --text-metric-huge: 40px;
+  --text-metric-sm: 24px;
+  --text-title-sm: 16px;
+  --text-body-default: 14px;
+  --text-caption: 12px;
+  --text-label-uppercase: 11px;
+
+  /* Couleurs sémantiques universelles */
+  --primary-core: #6d5bf0;
+  --primary-hover: #5b47e0;
+  --primary-subtle: rgba(109, 91, 240, 0.12);
+
+  --semantic-calm: #10b981;
+  --semantic-calm-bg: #ecfdf5;
+  --semantic-calm-text: #065f46;
+
+  --semantic-chatter: #3b82f6;
+  --semantic-chatter-bg: #eff6ff;
+  --semantic-chatter-text: #1e40af;
+
+  --semantic-noise: #ef4444;
+  --semantic-noise-bg: #fef2f2;
+  --semantic-noise-text: #991b1b;
+
+  --semantic-warning: #f59e0b;
+  --semantic-warning-bg: #fffbeb;
+  --semantic-warning-text: #92400e;
+
+  /* Gradients Locuteurs 135deg */
+  --persona-rajae: linear-gradient(135deg, #7c3aed 0%, #a78bfa 100%);
+  --persona-houda: linear-gradient(135deg, #f43f5e 0%, #fb7185 100%);
+  --persona-ibtissam: linear-gradient(135deg, #0d9488 0%, #2dd4bf 100%);
+  --persona-safaa: linear-gradient(135deg, #d97706 0%, #fbbf24 100%);
+
+  /* Raccourcis pour compatibilité existante */
+  --accent: var(--primary-core);
+  --accent-hover: var(--primary-hover);
+  --success: var(--semantic-calm);
+  --info: var(--semantic-chatter);
+  --warning: var(--semantic-warning);
+  --danger: var(--semantic-noise);
+  --chatter: var(--semantic-chatter);
+}
+
+/* Thème Clair (Défaut du design reference "Acoustic Clarity") */
+:root,
+[data-theme="light"] {
+  --app-bg: #f4f5fb;
+  --surface-card: #ffffff;
+  --surface-container-lowest: #ffffff;
+  --surface-container-low: #f4f2ff;
+  --surface-container: #edecff;
+  --surface-container-high: #e5e6ff;
+  --surface-container-highest: #dee0ff;
+
+  --surface-stroke: #e6e8f2;
+  --border-color: #e6e8f2;
+  --border-subtle: #f0f2f8;
+
+  --text-primary: #111633;
+  --text-secondary: #6b7194;
+  --text-muted: #8c92b2;
+  --text-outline: #787586;
+  --outline-variant: #c8c4d7;
+
+  --header-bg: rgba(244, 245, 251, 0.88);
+  --header-border: #e6e8f2;
+
+  --shadow-level-0: none;
+  --shadow-level-1: 0px 1px 3px rgba(17, 22, 51, 0.02), 0px 4px 12px rgba(17, 22, 51, 0.035);
+  --shadow-level-2: 0px 4px 8px rgba(17, 22, 51, 0.03), 0px 12px 24px rgba(17, 22, 51, 0.05);
+  --shadow-level-3: 0px 12px 32px rgba(17, 22, 51, 0.08), 0px 2px 6px rgba(17, 22, 51, 0.04);
+  --shadow-card: var(--shadow-level-1);
+
+  --bg-primary: var(--app-bg);
+  --bg-secondary: var(--surface-card);
+  --bg-card: var(--surface-card);
+  --bg-card-hover: #fafbff;
+}
+
+/* Thème Sombre */
+[data-theme="dark"] {
+  --app-bg: #0b0e17;
+  --surface-card: #141936;
+  --surface-container-lowest: #141936;
+  --surface-container-low: #1a2044;
+  --surface-container: #222955;
+  --surface-container-high: #2b336a;
+  --surface-container-highest: #363f7f;
+
+  --surface-stroke: rgba(255, 255, 255, 0.1);
+  --border-color: rgba(255, 255, 255, 0.1);
+  --border-subtle: rgba(255, 255, 255, 0.06);
+
+  --text-primary: #f0efff;
+  --text-secondary: #b0b5d0;
+  --text-muted: #7e84a6;
+  --text-outline: #9a97a9;
+  --outline-variant: #474555;
+
+  --header-bg: rgba(11, 14, 23, 0.88);
+  --header-border: rgba(255, 255, 255, 0.1);
+
+  --shadow-level-0: none;
+  --shadow-level-1: 0px 2px 8px rgba(0, 0, 0, 0.25);
+  --shadow-level-2: 0px 6px 20px rgba(0, 0, 0, 0.35);
+  --shadow-level-3: 0px 16px 36px rgba(0, 0, 0, 0.5);
+  --shadow-card: var(--shadow-level-1);
+
+  --bg-primary: var(--app-bg);
+  --bg-secondary: var(--surface-card);
+  --bg-card: var(--surface-card);
+  --bg-card-hover: #192042;
+
+  --semantic-calm-bg: rgba(16, 185, 129, 0.15);
+  --semantic-calm-text: #34d399;
+  --semantic-chatter-bg: rgba(59, 130, 246, 0.15);
+  --semantic-chatter-text: #60a5fa;
+  --semantic-noise-bg: rgba(239, 68, 68, 0.15);
+  --semantic-noise-text: #f87171;
+  --semantic-warning-bg: rgba(245, 158, 11, 0.15);
+  --semantic-warning-text: #fbbf24;
+}

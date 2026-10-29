@@ -1,0 +1,25 @@
+.themeToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 0.375rem 0.75rem;
+  border-radius: var(--radius-lg);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: var(--surface-container-lowest);
+  border: 1px solid var(--surface-stroke);
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.themeToggle:hover {
+  background: var(--surface-container-high);
+  color: var(--text-primary);
+  border-color: var(--primary-core);
+}
+
+.label {
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+}

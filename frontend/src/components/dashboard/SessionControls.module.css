@@ -1,0 +1,224 @@
+.controlBar {
+  background: var(--surface-container-lowest);
+  border: 1px solid var(--surface-stroke);
+  border-radius: var(--radius-3xl);
+  box-shadow: var(--shadow-level-1);
+  padding: var(--space-md) var(--space-lg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+}
+
+.leftGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+}
+
+.sourceLabelWrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sourceIcon {
+  color: var(--text-outline);
+}
+
+.sourceLabel {
+  font-family: var(--font-body);
+  font-size: var(--text-label-uppercase);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+
+.segmentedControl {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: var(--radius-full);
+  background: var(--surface-container-low);
+  border: 1px solid var(--surface-stroke);
+  gap: 2px;
+}
+
+.segmentBtn {
+  padding: 0.35rem 1rem;
+  border-radius: var(--radius-full);
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: transparent;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.segmentBtn:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+
+.segmentActive {
+  background: var(--surface-container-lowest);
+  color: var(--text-primary);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(17, 22, 51, 0.06);
+}
+
+.segmentBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.wavUploadWrap {
+  display: inline-flex;
+}
+
+.uploadBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 0.35rem 0.85rem;
+  border-radius: var(--radius-full);
+  background: var(--surface-container);
+  color: var(--primary-core);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  border: 1px dashed var(--primary-core);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.uploadBtn:hover:not(:disabled) {
+  background: var(--surface-container-high);
+}
+
+.rightGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  margin-left: auto;
+}
+
+.streamBadge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0.45rem 0.85rem;
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-low);
+  color: var(--text-secondary);
+}
+
+.streamDot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--text-outline);
+}
+
+.dotActive {
+  background: var(--semantic-calm);
+  box-shadow: 0 0 6px var(--semantic-calm);
+  animation: pulseDot 1.5s infinite ease-in-out;
+}
+
+.streamText {
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  font-weight: 500;
+}
+
+.btnStart {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  padding: 0.75rem 1.5rem;
+  border-radius: var(--radius-lg);
+  background: #00835a;
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: var(--text-body-default);
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(0, 131, 90, 0.25);
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.btnStart:hover:not(:disabled) {
+  background: #006746;
+  transform: translateY(-1px);
+}
+
+.btnStart:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btnStop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  padding: 0.75rem 1.5rem;
+  border-radius: var(--radius-lg);
+  background: #ba1a1a;
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: var(--text-body-default);
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(186, 26, 26, 0.25);
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.btnStop:hover:not(:disabled) {
+  background: #93000a;
+  transform: translateY(-1px);
+}
+
+.btnStop:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.errorAlert {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-md);
+  background: var(--semantic-noise-bg);
+  color: var(--semantic-noise-text);
+  font-size: var(--text-caption);
+}
+
+@keyframes pulseDot {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(1.2);
+  }
+}
+
+@media (max-width: 640px) {
+  .controlBar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .rightGroup {
+    margin-left: 0;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .btnStart, .btnStop {
+    width: 100%;
+  }
+}
