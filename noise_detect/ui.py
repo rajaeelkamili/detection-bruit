@@ -12,6 +12,12 @@ GREY = ("#8a8f98", "rgba(138,143,152,.45)")
 BLUE, PURPLE, RED, ORANGE = "#3b82f6", "#a78bfa", "#ef5b5b", "#f0a020"
 
 CSS = """
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
+html,body,[data-testid="stAppViewContainer"]{font-family:'Inter',sans-serif !important;}
+[data-testid="stMarkdownContainer"],[data-testid="stMarkdownContainer"] *,
+[data-testid="stCaptionContainer"],[data-testid="stWidgetLabel"],
+[data-baseweb="input"] input,[data-baseweb="textarea"] textarea,
+.stButton>button{font-family:'Inter',sans-serif !important;}
 :root {--w:255,255,255;}
 @property --p {syntax:'<number>'; inherits:false; initial-value:0;}
 @property --a {syntax:'<number>'; inherits:false; initial-value:0;}
@@ -50,7 +56,8 @@ CSS = """
        background:linear-gradient(120deg, rgba(124,92,255,.38), rgba(25,183,166,.24), rgba(255,122,89,.20), rgba(124,92,255,.38));
        background-size:220% 220%; animation:shimmer 12s ease infinite;}
 .hero h1 {margin:0; padding:0; font-size:2.15rem; font-weight:900; letter-spacing:-.5px; line-height:1.1;
-          background:linear-gradient(90deg,#fff,#c4b5ff 55%,#7be0d3); -webkit-background-clip:text; background-clip:text; color:transparent;}
+          background:linear-gradient(270deg,#fff,#c4b5ff,#7be0d3,#ff7a59,#fff); background-size:400% 400%;
+          -webkit-background-clip:text; background-clip:text; color:transparent; animation:shimmer 8s ease infinite;}
 .hero p {margin:6px 0 0 0; opacity:.82; font-size:.95rem;}
 .live {display:inline-flex; gap:9px; align-items:center; padding:8px 16px; border-radius:999px; font-weight:800;
        font-size:.8rem; letter-spacing:.06em; background:rgba(var(--w),.12);}
@@ -157,6 +164,37 @@ table.log th, table.log td {text-align:left; padding:6px 10px; border-bottom:1px
 .kw.ex {background:rgba(124,92,255,.18);}
 .sum p {margin:6px 0; padding:8px 12px; border-radius:12px; background:rgba(var(--w),.06);}
 .big {zoom:1.4;}
+.grid {grid-template-columns:repeat(auto-fit,minmax(260px,1fr));}
+.alert {border-radius:20px; background:linear-gradient(135deg,#ef5b5b,#d93a3a); animation:flash 2.5s ease-in-out infinite; box-shadow:0 4px 24px rgba(239,91,91,.35);}
+.panel,.pc,.kpi,.tl,.vc {box-shadow:0 8px 32px rgba(0,0,0,.25),0 1px 2px rgba(0,0,0,.15); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);}
+.pc {transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease;}
+.pc:hover {transform:translateY(-4px); box-shadow:0 12px 40px rgba(124,92,255,.2); border-color:rgba(124,92,255,.3);}
+.av {box-shadow:0 4px 12px rgba(0,0,0,.25);}
+@media (max-width:600px) {.grid{grid-template-columns:1fr;} .kpis{grid-template-columns:1fr 1fr;} .hero h1{font-size:1.6rem;}}
+
+[data-testid="stSidebar"] h2 {background:linear-gradient(90deg,#7c5cff,#19b7a6); -webkit-background-clip:text; background-clip:text; color:transparent; font-size:1.5rem; font-weight:900; letter-spacing:-.3px; padding-bottom:10px; border-bottom:1px solid rgba(var(--w),.12);}
+
+.stTabs [data-baseweb="tab-list"] {gap:8px; border-bottom:none !important; background:rgba(var(--w),.05); padding:6px; border-radius:16px;}
+.stTabs [data-baseweb="tab"] {border-radius:12px !important; padding:8px 20px !important; font-weight:700; border:none !important; background:transparent !important; transition:all .25s ease;}
+.stTabs [aria-selected="true"] {background:linear-gradient(135deg,rgba(124,92,255,.25),rgba(25,183,166,.20)) !important; box-shadow:0 2px 12px rgba(124,92,255,.2);}
+.stTabs [data-baseweb="tab"]:hover:not([aria-selected="true"]) {background:rgba(var(--w),.08) !important;}
+.stTabs [data-baseweb="tab-highlight"],.stTabs [data-baseweb="tab-border"] {display:none !important;}
+
+.empty-state {text-align:center; padding:60px 30px; border-radius:28px; background:rgba(var(--w),.04); border:1.5px dashed rgba(var(--w),.15); max-width:500px; margin:60px auto;}
+.empty-icon {font-size:3.5rem; margin-bottom:12px; animation:floaty 3s ease-in-out infinite;}
+.empty-state h3 {margin:0 0 8px; font-size:1.4rem; font-weight:800;}
+.empty-state p {opacity:.7; font-size:.95rem; line-height:1.5;}
+
+.vc {transition:transform .25s ease,box-shadow .25s ease;}
+.vc:hover {transform:translateY(-3px); box-shadow:0 10px 30px rgba(124,92,255,.15);}
+
+[data-testid="stDownloadButton"] button {background:linear-gradient(135deg,rgba(124,92,255,.15),rgba(25,183,166,.12)) !important; border:1px solid rgba(124,92,255,.3) !important; border-radius:14px !important; font-weight:700; transition:all .25s ease;}
+[data-testid="stDownloadButton"] button:hover {background:linear-gradient(135deg,rgba(124,92,255,.25),rgba(25,183,166,.22)) !important; transform:translateY(-2px); box-shadow:0 4px 16px rgba(124,92,255,.2);}
+
+::-webkit-scrollbar {width:8px;}
+::-webkit-scrollbar-track {background:rgba(var(--w),.03);}
+::-webkit-scrollbar-thumb {background:rgba(var(--w),.15); border-radius:4px;}
+::-webkit-scrollbar-thumb:hover {background:rgba(var(--w),.25);}
 """
 
 # Mode clair : on change la couleur de base (--w) et on corrige les éléments Streamlit natifs.
@@ -179,6 +217,16 @@ LIGHT_CSS = """
 .script b {color:#5b3fd1;} .chip.yes {color:#0a8f5b;} .chip.no {color:#5b6275;}
 .hero {background:linear-gradient(120deg, rgba(124,92,255,.22), rgba(25,183,166,.16), rgba(255,122,89,.14), rgba(124,92,255,.22)) !important;
        background-size:220% 220% !important;}
+.hero h1 {background:linear-gradient(270deg,#1b2033,#5b3fd1,#0f8f82,#c05a20,#1b2033); background-size:400% 400%;
+          -webkit-background-clip:text; background-clip:text; color:transparent !important; animation:shimmer 8s ease infinite;}
+.panel,.pc,.kpi,.tl,.vc {box-shadow:0 4px 20px rgba(20,26,48,.08),0 1px 3px rgba(20,26,48,.06) !important;}
+.pc:hover {box-shadow:0 8px 30px rgba(91,63,209,.12) !important;}
+.vc:hover {box-shadow:0 8px 24px rgba(91,63,209,.10) !important;}
+[data-testid="stSidebar"] [data-baseweb="textarea"] textarea {background:#f0f2f8 !important; color:#1b2033 !important; border:1px solid rgba(20,26,48,.12) !important;}
+[data-testid="stSidebar"] h2 {background:linear-gradient(90deg,#5b3fd1,#0f8f82); -webkit-background-clip:text; background-clip:text; color:transparent !important;}
+[data-testid="stDownloadButton"] button {background:linear-gradient(135deg,rgba(91,63,209,.12),rgba(15,143,130,.10)) !important; border:1px solid rgba(91,63,209,.25) !important; color:#1b2033 !important;}
+.stTabs [aria-selected="true"] {background:linear-gradient(135deg,rgba(91,63,209,.15),rgba(15,143,130,.12)) !important; box-shadow:0 2px 8px rgba(91,63,209,.12);}
+.empty-state {background:rgba(20,26,48,.03); border-color:rgba(20,26,48,.15);}
 """
 
 def level_color(db):
@@ -255,7 +303,7 @@ def _card(name, idx, s, active, said, prev, live_text=None):
     sub = "pas encore de données" if empty else f'{s["n"]} phrase(s) analysée(s)'
     cls = "pc" + (" active" if active else "") + (" unknown" if unknown else "")
     return (f'<div class="{cls}" style="--col:{color};--pc:{glow}">{live}'
-            f'<div class="av" style="background:{color}">{initial}</div>'
+            f'<div class="av" style="background:linear-gradient(135deg,{color},{glow})">{initial}</div>'
             f'<div class="nm">{title}<small>{sub}</small></div>{ring}{stack}{leg}'
             f'<div class="{say_cls}" dir="auto">{bubble}</div></div>')
 
@@ -284,11 +332,11 @@ def _timeline(snap, log, n=30):
         color = _color_for(name, i)[0]
         label = "Inconnu" if name == "Inconnu" else _esc(name)
         cells = ""
-        for e in entries:
+        for j, e in enumerate(entries):
             if e["personne"] == name:
                 cls = "cell on" + (" noise" if e["type"] != "information" else "")
                 tip = _esc(f'{name} · {e["dB"]} dB · {e["type"]}')
-                cells += f'<div class="{cls}" title="{tip}"></div>'
+                cells += f'<div class="{cls}" title="{tip}" style="animation-delay:{j*30}ms"></div>'
             else:
                 cells += '<div class="cell"></div>'
         rows += (f'<div class="tlrow"><div class="tlname" style="color:{color}">{label}</div>'
@@ -339,8 +387,8 @@ def next_prev(snap, log, labels=None):
     return prev
 
 
-def _kpi(label, now, before, kind, color):
-    return (f'<div class="kpi" style="--k:{color}"><span>{label}</span>'
+def _kpi(label, now, before, kind, color, icon=""):
+    return (f'<div class="kpi" style="--k:{color}"><span>{icon + " " if icon else ""}{label}</span>'
             f'<b class="cnt {kind}" style="--from:{int(round(before))};--to:{int(round(now))}"></b></div>')
 
 
@@ -403,11 +451,11 @@ def board_html(snap, log, status="En cours", dropped=0, prev=None, big=False, la
     k = _kpi_values(snap, log, labels)
     pk = prev.get("_kpi") or {"total": 0, "info": 0, "bav": 0, "noise": 0, "avg": 0, "cum": (0, 0, 0)}
     kpis = ('<div class="kpis">'
-            + _kpi("Phrases analysées", k["total"], pk["total"], "", "#7c5cff")
-            + _kpi("Information", k["info"], pk["info"], "pct", BLUE)
-            + _kpi("Bavardage", k["bav"], pk["bav"], "pct", PURPLE)
-            + _kpi("Bruit & cris", k["noise"], pk["noise"], "pct", RED)
-            + _kpi("Niveau moyen", k["avg"], pk["avg"], "db", "#19b7a6") + '</div>')
+            + _kpi("Phrases analysées", k["total"], pk["total"], "", "#7c5cff", "📊")
+            + _kpi("Information", k["info"], pk["info"], "pct", BLUE, "🎯")
+            + _kpi("Bavardage", k["bav"], pk["bav"], "pct", PURPLE, "💬")
+            + _kpi("Bruit & cris", k["noise"], pk["noise"], "pct", RED, "🔊")
+            + _kpi("Niveau moyen", k["avg"], pk["avg"], "db", "#19b7a6", "📈") + '</div>')
     legend = ('<div class="dleg"><span><i style="background:#3b82f6"></i>Information</span>'
               '<span><i style="background:#a78bfa"></i>Bavardage</span>'
               '<span><i style="background:#ef5b5b"></i>Bruit</span>'
@@ -431,11 +479,11 @@ def board_html(snap, log, status="En cours", dropped=0, prev=None, big=False, la
 
 # ------------------------------------------------------------------ onglet « Voix de l'équipe »
 def voice_card_html(name, idx, info):
-    color = _color_for(name, idx)[0]
+    color, glow = _color_for(name, idx)
     chip = (f'<span class="chip yes">✓ Voix enregistrée</span><br><small>Qualité : {_esc(info["quality"])} · '
             f'{_esc(info["engine"])} · {time.strftime("%d/%m %H:%M", time.localtime(info["when"]))}</small>'
             if info["exists"] else '<span class="chip no">✗ Pas encore de voix</span>')
-    return (f'<div class="vc"><div class="av" style="background:{color}">{_esc(name[:1].upper())}</div>'
+    return (f'<div class="vc"><div class="av" style="background:linear-gradient(135deg,{color},{glow})">{_esc(name[:1].upper())}</div>'
             f'<div class="nm">{_esc(name)}</div>{chip}</div>')
 
 

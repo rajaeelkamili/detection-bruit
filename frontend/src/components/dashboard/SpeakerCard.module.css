@@ -1,0 +1,167 @@
+.card {
+  background: var(--surface-container-low);
+  border: 1px solid var(--surface-stroke);
+  border-radius: var(--radius-xl);
+  padding: var(--space-md);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 160px;
+  gap: var(--space-sm);
+  transition: all 0.2s ease;
+  box-sizing: border-box;
+}
+
+.card:hover {
+  background: var(--surface-container);
+  box-shadow: var(--shadow-level-1);
+}
+
+.activeCard {
+  border-color: var(--primary-core);
+  box-shadow: 0 0 0 2px rgba(109, 91, 240, 0.25);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.avatarGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-full);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-heading);
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  flex-shrink: 0;
+}
+
+.meta {
+  display: flex;
+  flex-direction: column;
+}
+
+.name {
+  font-family: var(--font-body);
+  font-size: var(--text-body-default);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.role {
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  color: var(--text-secondary);
+}
+
+.anchorBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--primary-core);
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: var(--space-xs) 0;
+  color: var(--text-outline);
+}
+
+.emptyIcon {
+  opacity: 0.6;
+}
+
+.emptyLabel {
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+}
+
+.activeState {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.speakingIndicator {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--primary-core);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.pulseMic {
+  animation: pulse 1s infinite alternate;
+}
+
+.progressWrap {
+  margin: 2px 0;
+}
+
+.lastSpeech {
+  font-family: var(--font-body);
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-style: italic;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: var(--surface-container-lowest);
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--surface-stroke);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--surface-stroke);
+  padding-top: 6px;
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  color: var(--text-secondary);
+}
+
+.utterances {
+  font-feature-settings: "tnum" 1;
+}
+
+.avgDb {
+  font-weight: 600;
+  color: var(--text-primary);
+  font-feature-settings: "tnum" 1;
+}
+
+@keyframes pulse {
+  0% { opacity: 0.4; }
+  100% { opacity: 1; }
+}

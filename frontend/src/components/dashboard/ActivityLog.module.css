@@ -1,0 +1,133 @@
+.logWrapper {
+  background: var(--surface-container-lowest);
+  border: 1px solid var(--surface-stroke);
+  border-radius: var(--radius-3xl);
+  box-shadow: var(--shadow-level-1);
+  padding: var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  box-sizing: border-box;
+}
+
+.headerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.titleWrap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.titleIcon {
+  color: var(--primary-core);
+}
+
+.title {
+  font-family: var(--font-heading);
+  font-size: var(--text-title-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.csvBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 0.35rem 0.85rem;
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-low);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid var(--surface-stroke);
+  transition: all 0.2s ease;
+}
+
+.csvBtn:hover {
+  background: var(--surface-container);
+  color: var(--primary-core);
+  border-color: var(--primary-core);
+}
+
+.empty {
+  padding: 2rem;
+  text-align: center;
+  color: var(--text-outline);
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+}
+
+.tableScroll {
+  overflow-x: auto;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--surface-stroke);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  text-align: left;
+}
+
+.table thead th {
+  background: var(--surface-container-low);
+  color: var(--text-secondary);
+  font-weight: 600;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--surface-stroke);
+  text-transform: uppercase;
+  font-size: var(--text-label-uppercase);
+  letter-spacing: 0.05em;
+}
+
+.table tbody td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--surface-stroke);
+  color: var(--text-primary);
+}
+
+.table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.table tbody tr:hover {
+  background: var(--surface-container-low);
+}
+
+.timeCell {
+  color: var(--text-secondary);
+  font-feature-settings: "tnum" 1;
+  white-space: nowrap;
+}
+
+.speakerCell strong {
+  font-weight: 600;
+}
+
+.dbCell {
+  font-weight: 600;
+  font-feature-settings: "tnum" 1;
+  white-space: nowrap;
+}
+
+.transcriptCell {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.noteCell code {
+  background: var(--surface-container);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+}
