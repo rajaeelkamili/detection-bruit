@@ -28,7 +28,41 @@ class Windower:
             self.buf = self.buf[self.n:]
         return out
 
+class LiveCaptioner:
+    """Texte provisoire pendant que quelqu'un parle : on garde seulement le dernier extrait reçu et on
+    le transcrit s'il n'y a rien de plus important à faire (les phrases finies passent en priorité)."""
 
+    def __init__(self, tracker, spk, asr):
+        self.tracker, self.spk, self.asr = tracker, spk, asr
+        self.q = queue.Queue(maxsize=1)
+
+    def submit(self, audio):
+        try:
+            self.q.put_nowait(audio)
+        except queue.Full:
+            try:
+                self.q.get_nowait()                 # on jette l'ancien extrait : le plus récent suffit
+            except queue.Empty:
+                pass
+            self.q.put_nowait(audio)
+
+    def step(self, timeout=0.5):
+        try:
+            audio = self.q.get(timeout=timeout)
+        except queue.Empty:
+            return False
+        t = self.tracker
+        if getattr(t, "processing", False) or getattr(t, "pending", 0) or not getattr(t, "speaking", False):
+            return False
+        try:
+            who = self.spk.identify(audio)[0]
+            text, _ = self.asr.transcribe_live(audio)
+        except Exception:                           # un texte provisoire raté n'est pas grave
+            return False
+        if text.strip():
+            t.live = {"who": who, "text": text.strip(), "t": time.time()}
+        return True
+    
 def process_segment(audio, tracker, spk, asr):
     """Traite une phrase : dB, analyse acoustique, transcription, qui parle, décision.
     Retourne True si le segment a été compté. Les durées de chaque étape sont gardées dans
@@ -36,6 +70,7 @@ def process_segment(audio, tracker, spk, asr):
     t0 = time.time()
     db = to_db(audio)
     if db < C.SILENCE_DB:
+        tracker.live = None
         return False
     acoustic = dsp.decide(dsp.analyze(audio))          # 'bruit' | 'cri' | 'parole?'
     t1 = time.time()
@@ -58,7 +93,8 @@ def process_segment(audio, tracker, spk, asr):
     if label == "information" and C.TOPIC_FILTER:       # parole fiable : est-ce dans la discussion ?
         label, note = relevance.judge(t.text, who, tracker)
     tracker.add(who, db, label, t.text, t.language, note, dur=len(audio) / C.SAMPLE_RATE)
-    return True 
+    tracker.live = None                                 # le texte final remplace le texte provisoire
+    return True
 
 process_window = process_segment                        # ancien nom, conservé
 
@@ -113,9 +149,18 @@ def _run_mic(tracker, stop_event):
             finally:
                 tracker.processing = False
                 tracker.last_proc_s = time.time() - t0
+                tracker.live = None
 
     threading.Thread(target=worker, daemon=True).start()
     segmenter = Segmenter()
+    live = LiveCaptioner(tracker, spk, asr) if C.LIVE_CAPTIONS else None
+    if live:
+        def live_worker():
+            while not stop_event.is_set():
+                live.step()
+        threading.Thread(target=live_worker, daemon=True).start()
+    every = max(1, int(C.LIVE_EVERY_S * C.SAMPLE_RATE / C.BLOCK))
+    since = 0
     with sd.InputStream(samplerate=C.SAMPLE_RATE, channels=1, dtype="float32",
                         blocksize=C.BLOCK, callback=on_audio):
         while not stop_event.is_set():
@@ -125,6 +170,15 @@ def _run_mic(tracker, stop_event):
                 continue
             done, tracker.speaking = segmenter.push(block)
             tracker.pending = seg_q.qsize()
+            if live and tracker.speaking:                    # texte provisoire toutes les ~1,5 s de parole
+                since += 1
+                if since >= every:
+                    snap = segmenter.snapshot()
+                    if snap is not None and len(snap) >= C.LIVE_MIN_S * C.SAMPLE_RATE:
+                        live.submit(snap)
+                    since = 0
+            elif not tracker.speaking:
+                since = 0
             if done is not None:
                 try:
                     seg_q.put_nowait(done)

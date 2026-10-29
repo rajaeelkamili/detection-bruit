@@ -51,9 +51,10 @@ MIN_WORDS_ACOUSTIC_BRUIT = 4  # si l'acoustique dit « bruit », il faut au moin
 # "resemblyzer" (réseau de neurones, nécessite torch) ou "gmm" (MFCC + GMM , sans torch).
 # Se choisit par PC, sans modifier le code :  $env:SPEAKER_BACKEND = "gmm"   (PowerShell)
 import os
+
 SPEAKER_BACKEND = os.environ.get("SPEAKER_BACKEND", "resemblyzer")
 GMM_COMPONENTS = 8
-GMM_ACCEPT_OFFSET = 1.5      # moteur gmm : avantage minimal du meilleur profil sur la moyenne des autres (provisoire)
+GMM_ACCEPT_OFFSET = 0.1     # moteur gmm : avantage minimal du meilleur profil sur la moyenne des autres (provisoire)
 GMM_ABS_SLACK = 3.0          # moteur gmm : tolérance sur le seuil propre (évite de rejeter une vraie voix un peu différente)
 
 # --- Pertinence par rapport au sujet du cours (définition du professeur) ---
@@ -96,3 +97,8 @@ LLM_MODEL = "claude-haiku-4-5-20251001"   # rapide et économique ; clé : varia
 LLM_PROVIDER = "auto"                     # "auto" (première clé trouvée), "groq", "gemini" ou "anthropic"
 GROQ_MODEL = "llama-3.3-70b-versatile"    # palier gratuit de Groq (le nom peut changer)
 GEMINI_MODEL = "gemini-flash-latest"      # palier gratuit de Google AI Studio (le nom peut changer)
+
+# --- Sous-titres en direct (texte provisoire pendant que l'on parle) -------------
+LIVE_CAPTIONS = os.environ.get("LIVE_CAPTIONS", "0") == "1"   # activer par PC : $env:LIVE_CAPTIONS = "1"
+LIVE_EVERY_S = 1.5           # un nouveau texte provisoire toutes les 1,5 s environ
+LIVE_MIN_S = 1.0             # pas de texte provisoire avant 1 s de parole

@@ -1,6 +1,6 @@
 """Plateforme SoundScope. Lancer : streamlit run app.py"""
 import threading
-
+import time
 import streamlit as st
 
 from noise_detect import config as C
@@ -64,7 +64,8 @@ def _fmt_duree(secondes: float) -> str:
     return f"{s // 60} min {s % 60:02d} s"
 
 
-@st.fragment(run_every=1)
+@st.fragment(run_every=0.6 if C.LIVE_CAPTIONS else 1)
+
 def board():
     if "tracker" not in ss:
         st.info("Choisissez la source à gauche puis cliquez sur « ▶ Démarrer ».")
@@ -78,10 +79,13 @@ def board():
     t = ss.tracker
     activity = ("speaking" if getattr(t, "speaking", False)
                 else "processing" if getattr(t, "processing", False) or getattr(t, "pending", 0) else None)
+    live = getattr(t, "live", None)
+    if live and time.time() - live["t"] > 6:                 # texte provisoire périmé
+        live = None
     st.markdown(board_html(snap, log, status, getattr(t, "dropped", 0), ss.get("prev"),
                            big=ss.get("big", False), labels=labels, activity=activity,
                            latency=getattr(t, "last_proc_s", None),
-                           timing=getattr(t, "timing", None)), unsafe_allow_html=True)
+                           timing=getattr(t, "timing", None), live=live), unsafe_allow_html=True)
     ss.prev = next_prev(snap, log, labels)
 
     # --- statistiques par durée : temps de parole + % par durée vs % par phrases ---
@@ -185,8 +189,8 @@ def voices_tab():
 
     st.markdown("---")
     recording_panel()
-    if st.button("🔎 Qui parle ? Test rapide de 4 s", disabled=listening or busy):
-        ss.rec = voices.start_quick_test(4)
+    if st.button("🔎 Qui parle ? Test rapide de 5 s", disabled=listening or busy):
+        ss.rec = voices.start_quick_test(5)
         st.rerun()
 
 

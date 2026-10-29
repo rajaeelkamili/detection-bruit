@@ -38,3 +38,7 @@ class Segmenter:
                 if len(audio) >= C.VAD_MIN_SEG_S * C.SAMPLE_RATE:
                     done = audio
         return done, self.in_speech
+
+    def snapshot(self):
+        """Audio de la phrase en cours (None si personne ne parle) : sert aux sous-titres en direct."""
+        return np.concatenate(self.seg) if self.in_speech and self.seg else None

@@ -123,6 +123,7 @@ CSS = """
 .say {width:100%; min-height:38px; font-size:.82rem; padding:8px 10px; border-radius:12px;
       background:rgba(var(--w),.07); opacity:.92; overflow-wrap:anywhere;}
 .awards {display:flex; gap:12px; flex-wrap:wrap; margin-bottom:14px;}
+.say.live {font-style:italic; opacity:.85; border:1px dashed var(--col);}
 .aw {padding:8px 14px; border-radius:999px; background:rgba(var(--w),.08); font-size:.85rem; font-weight:700;}
 .tl {padding:16px 18px; border-radius:22px; background:rgba(var(--w),.05); border:1px solid rgba(var(--w),.08); margin-bottom:16px;}
 .tl h4 {margin:0 0 8px 0;}
@@ -232,7 +233,7 @@ def _last_texts(log):
     return out
 
 
-def _card(name, idx, s, active, said, prev):
+def _card(name, idx, s, active, said, prev, live_text=None):
     color, glow = _color_for(name, idx)
     unknown = name == "Inconnu"
     title = "Voix non reconnue" if unknown else _esc(name)
@@ -246,13 +247,17 @@ def _card(name, idx, s, active, said, prev):
            f'<span style="color:{RED}">● Bruit {s["noise_pct"]:.0f} %</span></div>')
     bubble = _esc(said[:70] + ("…" if len(said) > 70 else "")) if said else \
         ("Rien d'exploitable pour l'instant" if not empty else "En attente…")
+    say_cls = "say"
+    if live_text:                                          # texte provisoire pendant que la personne parle
+        bubble = "✍️ " + _esc(live_text[-90:]) + " …"
+        say_cls = "say live"
     live = f'<div class="live2">● PARLE{_eq()}</div>' if active else ""
     sub = "pas encore de données" if empty else f'{s["n"]} phrase(s) analysée(s)'
     cls = "pc" + (" active" if active else "") + (" unknown" if unknown else "")
     return (f'<div class="{cls}" style="--col:{color};--pc:{glow}">{live}'
             f'<div class="av" style="background:{color}">{initial}</div>'
             f'<div class="nm">{title}<small>{sub}</small></div>{ring}{stack}{leg}'
-            f'<div class="say" dir="auto">{bubble}</div></div>')
+            f'<div class="{say_cls}" dir="auto">{bubble}</div></div>')
 
 
 def _awards(snap):
@@ -359,7 +364,7 @@ def _history(log, n=40):
     return f'<div class="hist">{bars}</div>'
 
 
-def _activity_html(activity, latency, timing=None):
+def _activity_html(activity, latency, timing=None, live=None):
     lat = f" · dernière analyse : {latency:.1f} s" if latency else ""
     detail = ""
     if timing and latency:
@@ -367,6 +372,9 @@ def _activity_html(activity, latency, timing=None):
                   f'acoustique {timing["acoustique"]:.1f} s · voix {timing["voix"]:.1f} s · '
                   f'texte {timing["texte"]:.1f} s ({timing["passes"]} passe{"s" if timing["passes"] > 1 else ""})</div>')
     dots = '<span class="dots"><i></i><i></i><i></i></span>'
+    if live:
+        return (f'<div class="act">{dots} <b>{_esc(live["who"])}</b> : <span dir="auto">{_esc(live["text"][-70:])}</span> …</div>'
+                f'{detail}')
     if activity == "speaking":
         return f'<div class="act">{dots} Voix détectée…{lat}</div>{detail}'
     if activity == "processing":
@@ -374,7 +382,7 @@ def _activity_html(activity, latency, timing=None):
     return f'<div class="act">Prêt{lat}</div>{detail}' if latency else ""
 
 
-def _hero(running, status, big=False, activity=None, latency=None, timing=None):
+def _hero(running, status, big=False, activity=None, latency=None, timing=None, live=None):
     err = str(status).startswith("ERREUR")
     cls = "live err" if err else ("live" if running else "live off")
     text = "ERREUR" if err else ("EN DIRECT" if running else "À L'ARRÊT")
@@ -383,13 +391,13 @@ def _hero(running, status, big=False, activity=None, latency=None, timing=None):
             "<p>Qui parle, ce qui se dit, et si cela compte vraiment : information ou bavardage.</p></div>"
             f'<div style="text-align:right"><div class="{cls}"><span class="dot"></span>{text}'
             f'{_eq() if running and not err else ""}</div>'
-            f'<p style="font-size:.78rem">{_esc(status)}</p>{_activity_html(activity, latency, timing)}</div></div>')
+            f'<p style="font-size:.78rem">{_esc(status)}</p>{_activity_html(activity, latency, timing, live)}</div></div>')
 
 
 def board_html(snap, log, status="En cours", dropped=0, prev=None, big=False, labels=None,
-               activity=None, latency=None, timing=None):
+               activity=None, latency=None, timing=None, live=None):
     prev = prev or {}
-    active = log[0]["personne"] if log else None
+    active = live["who"] if live else (log[0]["personne"] if log else None)
     room_db = log[0]["dB"] if log else 0.0
     running = str(status).startswith(("Écoute", "Démo", "En cours"))
     k = _kpi_values(snap, log, labels)
@@ -413,9 +421,10 @@ def board_html(snap, log, status="En cours", dropped=0, prev=None, big=False, la
     alert = ('<div class="alert">🚨 Niveau sonore critique : plus de 100 dB !</div>' if room_db >= 100 else "")
     err = (f'<div class="err"><b>Problème :</b> {_esc(status)}</div>' if str(status).startswith("ERREUR") else "")
     said = _last_texts(log)
-    cards = "".join(_card(n, i, s, n == active, said.get(n, ""), prev.get(n, {}))
+    cards = "".join(_card(n, i, s, n == active, said.get(n, ""), prev.get(n, {}),
+                          live["text"] if live and live["who"] == n else None)
                     for i, (n, s) in enumerate(snap.items()) if n != "Inconnu" or s["n"] > 0)
-    body = (f'{err}{alert}{_hero(running, status, activity=activity, latency=latency, timing=timing)}{kpis}{panel}{_awards(snap)}'
+    body = (f'{err}{alert}{_hero(running, status, activity=activity, latency=latency, timing=timing, live=live)}{kpis}{panel}{_awards(snap)}'
             f'<div class="grid">{cards}</div>{_timeline(snap, log)}')
     return f'<div class="stage big">{body}</div>' if big else body
 
@@ -473,6 +482,10 @@ def quick_html(r):
                  f'<div class="stk"><div class="seg" style="background:{_color_for(n, i)[0]};--from:0;--to:{w:.0f}"></div></div>'
                  f'<div style="width:60px;text-align:right">{s:.2f}</div></div>')
     who = r["who"]
+    if who == "Inconnu":
+        rows += ('<div class="tlrow"><div class="tlname" style="color:#9aa3b2">Inconnu</div>'
+                 '<div class="stk"><div class="seg" style="background:#9aa3b2;--from:0;--to:100"></div>'
+                 '<div style="width:60px;text-align:right">retenu</div></div></div>')
     verdict = (f'<div class="ok"><b>Reconnu : {_esc(who)}</b></div>' if who != "Inconnu" else
                '<div class="warn"><b>Inconnu</b>'
                + (" — son jugé « bruit » par l'analyse acoustique" if r.get("noise") else
