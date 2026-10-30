@@ -6,3 +6,6 @@ resultats_asr.csv
 resultats_identification.csv
 profiles/roster.json
 profiles/*.npz
+node_modules/
+dist/
+.env.local
