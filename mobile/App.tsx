@@ -3,16 +3,15 @@ import { Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } fr
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { api } from "./src/api";
 import { API_URL } from "./src/config";
+import { startPhoneMic, stopPhoneMic } from "./src/mic";
 import type { Snapshot, Speaker, Stat } from "./src/types";
 
 const C = {
   bg: "#0b0e17", card: "#141a2e", line: "#232b47", text: "#eef1fb", dim: "#8d96b5",
   info: "#10b981", chat: "#3b82f6", warn: "#f59e0b", noise: "#ef4444", accent: "#6366f1",
 };
-// Mêmes couleurs que l'interface web.
 const PERSONAS: Record<string, string> = { Rajae: "#7c3aed", Houda: "#f43f5e", Ibtissam: "#0d9488", Safaa: "#d97706" };
 const personaColor = (name: string) => PERSONAS[name] ?? C.accent;
-// Mêmes repères que Streamlit : calme sous 50 dB, alerte à 100 dB.
 const dbColor = (db: number) => (db >= 100 ? C.noise : db >= 50 ? C.warn : C.info);
 const LABELS: Record<string, string> = { information: "Information", bavardage: "Bavardage", bruit: "Bruit", cri: "Cri" };
 const labelColor = (l: string) => (l === "information" ? C.info : l === "bavardage" ? C.chat : C.noise);
@@ -61,6 +60,8 @@ export default function App() {
   const [speakers, setSpeakers] = useState<Speaker[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState<"mic" | "demo">("mic");
+  const [micOn, setMicOn] = useState(false);
   const [now, setNow] = useState(Date.now());
   const [lastOk, setLastOk] = useState<number | null>(null);
   const [pulse, setPulse] = useState<{ name: string; until: number } | null>(null);
@@ -89,7 +90,6 @@ export default function App() {
     api.speakers().then(setSpeakers).catch((e) => setError((e as Error).message));
   }, [tab]);
 
-  // Une nouvelle phrase marque sa personne comme « en cours de parole » pendant 4 s.
   useEffect(() => {
     const last = snap?.history[snap.history.length - 1];
     if (!last || last.timestamp === lastStamp.current) return;
@@ -99,20 +99,42 @@ export default function App() {
   }, [snap]);
 
   const running = snap?.status === "running";
+  const loading = snap?.status === "loading";
 
-  // L'écran reste allumé pendant l'écoute.
   useEffect(() => {
     if (running) Promise.resolve(activateKeepAwakeAsync("soundscope")).catch(() => {});
     else Promise.resolve(deactivateKeepAwake("soundscope")).catch(() => {});
   }, [running]);
 
+  // Si l'écoute est arrêtée ailleurs (interface web), on coupe aussi le micro du téléphone.
+  useEffect(() => {
+    const st = snap?.status;
+    if (micOn && (st === "stopped" || st === "error" || st === "idle")) {
+      stopPhoneMic();
+      setMicOn(false);
+    }
+  }, [snap?.status, micOn]);
+
   const toggle = async () => {
     setBusy(true);
     try {
-      if (running) await api.stop();
-      else await api.start("demo");
+      if (running || loading) {
+        await stopPhoneMic();
+        setMicOn(false);
+        await api.stop();
+      } else if (mode === "mic") {
+        await api.start("mic");
+        await refresh();
+        await startPhoneMic((msg) => setError(msg));
+        setMicOn(true);
+      } else {
+        await api.start("demo");
+      }
       await refresh();
     } catch (e) {
+      await stopPhoneMic();
+      setMicOn(false);
+      api.stop().catch(() => {});
       setError((e as Error).message);
     } finally {
       setBusy(false);
@@ -121,7 +143,7 @@ export default function App() {
 
   const people = snap ? Object.values(snap.speakers) : [];
   const recent = snap ? snap.history.slice(-6).reverse() : [];
-  const source = snap?.mode === "demo" ? "simulation" : "micro du PC";
+  const source = snap?.mode === "demo" ? "simulation" : "micro";
   const pulsing = pulse !== null && now < pulse.until;
   const activeName = snap?.live?.who ?? (pulsing ? pulse!.name : undefined);
   const lastDb = snap && snap.history.length ? snap.history[snap.history.length - 1].db_level : 0;
@@ -169,13 +191,30 @@ export default function App() {
           <>
             <View style={s.card}>
               <View style={s.row}>
-                <View style={[s.dot, { backgroundColor: running ? C.info : C.dim }]} />
-                <Text style={s.status}>{running ? `Écoute en cours (${source})` : "Écoute arrêtée"}</Text>
+                <View style={[s.dot, { backgroundColor: running ? C.info : loading ? C.warn : C.dim }]} />
+                <Text style={s.status}>
+                  {loading ? "Chargement de Whisper et des voix…" : running ? `Écoute en cours (${source})` : "Écoute arrêtée"}
+                </Text>
               </View>
-              <Pressable style={[s.btn, running && s.btnStop, busy && { opacity: 0.6 }]} onPress={toggle} disabled={busy}>
-                <Text style={s.btnText}>{running ? "Arrêter l'écoute" : "Démarrer la simulation"}</Text>
+              {!running && !loading && (
+                <View style={[s.tabs, { marginHorizontal: 0 }]}>
+                  {(["mic", "demo"] as const).map((m) => (
+                    <Pressable key={m} style={[s.tab, mode === m && s.tabOn]} onPress={() => setMode(m)}>
+                      <Text style={[s.tabText, mode === m && s.tabTextOn]}>{m === "mic" ? "Micro du téléphone" : "Simulation"}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              )}
+              <Pressable style={[s.btn, (running || loading) && s.btnStop, busy && { opacity: 0.6 }]} onPress={toggle} disabled={busy}>
+                <Text style={s.btnText}>
+                  {loading ? "Annuler le chargement" : running ? "Arrêter l'écoute" : mode === "mic" ? "Démarrer avec le micro" : "Démarrer la simulation"}
+                </Text>
               </Pressable>
-              <Text style={s.dim}>Pour utiliser le micro, démarre l'écoute depuis l'interface web : ce téléphone affiche les résultats.</Text>
+              <Text style={s.dim}>
+                {mode === "mic"
+                  ? "Le téléphone envoie le son au backend, qui identifie les voix et affiche les résultats ici et sur le web."
+                  : "La simulation génère de fausses phrases pour tester l'affichage."}
+              </Text>
             </View>
 
             {people.length === 0 && (
