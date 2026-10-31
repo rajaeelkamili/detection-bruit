@@ -9,6 +9,7 @@ export interface Stat {
 
 export interface Utterance {
   id: string;
+  timestamp: number;
   speaker: string;
   db_level: number;
   transcript: string;
