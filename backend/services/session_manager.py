@@ -69,6 +69,7 @@ class SessionManager:
         self._lock = threading.Lock()
         self._live = None          # LiveCaptioner (sous-titres en direct) ou None
         self._live_since = 0
+        self._carry = np.zeros(0, dtype=np.float32)   # échantillons en attente d'un bloc complet
 
     # --- Propriétés -------------------------------------------------------
 
@@ -100,6 +101,7 @@ class SessionManager:
         self._seg_queue = queue.Queue(maxsize=settings.QUEUE_MAX)
         self._live = None
         self._live_since = 0
+        self._carry = np.zeros(0, dtype=np.float32)
         self._mode = mode
 
         if mode == "demo":
@@ -142,15 +144,16 @@ class SessionManager:
         # Conversion Int16 → float32 [-1, 1]
         samples = np.frombuffer(pcm_int16, dtype=np.int16).astype(np.float32) / 32768.0
 
-        # Découper en blocs de taille BLOCK pour le segmenter
+        # Découper en blocs de taille BLOCK pour le segmenter. Le reste d'un paquet
+        # est gardé pour le suivant : compléter avec des zéros insérerait des
+        # silences artificiels dans la parole (≈ 22 % pour des paquets de 100 ms).
         block_size = settings.BLOCK
-        offset = 0
-        while offset < len(samples):
-            block = samples[offset : offset + block_size]
-            if len(block) < block_size:
-                # Padding du dernier bloc si nécessaire
-                block = np.pad(block, (0, block_size - len(block)))
-            offset += block_size
+        if self._carry.size:
+            samples = np.concatenate([self._carry, samples])
+        n_full = len(samples) // block_size
+        self._carry = samples[n_full * block_size :]
+        for i in range(n_full):
+            block = samples[i * block_size : (i + 1) * block_size]
 
             done, speaking = self._segmenter.push(block)
 
