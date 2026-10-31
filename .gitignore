@@ -9,3 +9,6 @@ profiles/*.npz
 node_modules/
 dist/
 .env.local
+
+.claude/
+.agents/
