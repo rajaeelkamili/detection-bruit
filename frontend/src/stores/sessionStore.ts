@@ -10,6 +10,7 @@
 import { create } from "zustand";
 import type {
   AppConfig,
+  LiveCaption,
   SessionSnapshot,
   SessionStatus,
   SessionMode,
@@ -42,6 +43,7 @@ export interface SessionState {
   dropped: number;
   speakers: Record<string, SpeakerStats>;
   history: Utterance[]; // Borné à 500 éléments
+  live: LiveCaption | null; // Texte provisoire en cours
 
   // Configuration locale & filtres
   config: AppConfig | null;
@@ -60,6 +62,7 @@ export interface SessionState {
   applySnapshot: (snapshot: SessionSnapshot) => void;
   addUtterance: (utterance: Utterance) => void;
   setStatus: (status: SessionStatus) => void;
+  setLive: (live: LiveCaption | null) => void;
   setConfig: (config: AppConfig) => void;
   setTopic: (topic: string) => void;
   setAnchors: (anchors: string[]) => void;
@@ -88,6 +91,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   dropped: 0,
   speakers: {},
   history: [],
+  live: null,
 
   config: null,
   topic: "",
@@ -118,6 +122,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
         speakers: snapshot.speakers || state.speakers,
         dropped: snapshot.dropped,
         history: combinedHistory,
+        live: snapshot.live ?? null,
       };
     });
   },
@@ -153,11 +158,13 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       return {
         history: newHistory,
         speakers: updatedSpeakers,
+        live: null, // la phrase finale remplace le texte provisoire
       };
     });
   },
 
   setStatus: (status) => set({ status }),
+  setLive: (live) => set({ live }),
   setConfig: (config) =>
     set({
       config,
@@ -183,6 +190,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       dropped: 0,
       speakers: {},
       history: [],
+      live: null,
     });
   },
 }));

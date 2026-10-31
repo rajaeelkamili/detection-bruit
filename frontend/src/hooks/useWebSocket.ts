@@ -20,6 +20,7 @@ export function useWebSocket() {
     setStatus,
     setWsDashboardStatus,
     setBackendReachable,
+    setLive,
     simulateMockTick,
   } = useSessionStore();
 
@@ -74,6 +75,9 @@ export function useWebSocket() {
             case "utterance":
               addUtterance(msg.data);
               break;
+            case "live":
+              setLive({ who: msg.who, text: msg.text });
+              break;
             case "status":
               setStatus(msg.status);
               break;
@@ -126,6 +130,7 @@ export function useWebSocket() {
     setStatus,
     setWsDashboardStatus,
     setBackendReachable,
+    setLive,
     simulateMockTick,
   ]);
 }
