@@ -287,7 +287,11 @@ export const DashboardPage: React.FC = () => {
             <ChevronRight size={16} />
           </Link>
         </div>
-
+        {live && !speakerNames.includes(live.who) && (
+          <p style={{ fontStyle: "italic", opacity: 0.85, margin: "0 0 12px" }}>
+            Parole en cours : {live.text} …
+          </p>
+        )}
         <div className={styles.speakersGrid}>
           {speakerNames.map((name, index) => {
             const stats = speakers[name] || {
