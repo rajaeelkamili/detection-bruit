@@ -1,183 +1,143 @@
-# SoundScope — Système Intelligent de Détection & Analyse Acoustique (IoT – Pr. Bousmah)
+# SoundScope — Détection et analyse acoustique (IoT, Pr. Bousmah)
 
-**Équipe :** Rajae, Houda, Ibtissam, Safaa.  
-**Objectif :** Analyse du climat acoustique de la salle en temps réel. Pour chaque personne : niveau sonore (dB SPL), répartition parole / information, bavardage, bruit et cris, transcription et synthèses IA.
+**Équipe :** Rajae, Houda, Ibtissam, Safaa.
+**Objectif :** analyser le climat acoustique de la salle en temps réel. Pour chaque personne : niveau sonore (dB), part d'information, de bavardage et de bruit, transcription et synthèse IA.
+
+Le projet a **un seul moteur** (`noise_detect` : Whisper, identification des voix, calcul des pourcentages) et **trois interfaces** qui donnent les mêmes résultats.
+
+| | Streamlit | React (web) | React Native (mobile) |
+|---|---|---|---|
+| Dossier | `app.py` | `frontend/` | `mobile/` |
+| Passe par le backend FastAPI | non (moteur intégré) | oui | oui |
+| Simulation, démarrer et arrêter | oui | oui | oui |
+| Micro | micro du PC | micro du navigateur | non : le mobile affiche la session |
+| Niveaux dB, % information, % bruit par personne | oui | oui | oui |
+| Sous-titres en direct | oui | oui | oui |
+| Voix de l'équipe | enregistrement et test | enregistrement et test | liste des profils |
+| Résumé IA et export CSV | oui | oui | non |
+
+Les sous-titres en direct demandent `LIVE_CAPTIONS=1` avec le micro (voir la section 6). En simulation, ils s'affichent sans réglage.
 
 ---
 
-## 🚀 Guide de Démarrage Rapide (Pour l'équipe)
+## 1. Prérequis (Windows)
 
-Le projet est divisé en deux parties complémentaires :
-1. **Le Backend** (Python 3.12 / FastAPI) : traite le flux audio, calcule les niveaux dB, applique le VAD, Whisper et les profils vocaux.
-2. **Le Frontend** (React 18 / TypeScript / Vite / Three.js) : tableau de bord moderne avec l'orbe 3D, les graphiques temps réel et les rapports IA.
-
----
-
-### Étape 0 : Prérequis indispensables sur votre PC
-
-1. **Python 3.12** (obligatoire, Python 3.14 n'est pas encore compatible avec certaines bibliothèques audio) :
+1. **Python 3.12** (3.14 n'est pas encore compatible avec certaines bibliothèques audio) :
    ```powershell
    winget install Python.Python.3.12
    ```
-2. **Node.js (v18 ou supérieur)** :
-   Vérifiez avec `node -v`. Si ce n'est pas installé : téléchargez la version LTS sur [nodejs.org](https://nodejs.org/).
-3. **Autoriser les scripts PowerShell** (à faire une seule fois si l'activation échoue) :
+2. **Node.js 18 ou plus** pour le web et le mobile (`node -v`). Sinon : version LTS sur [nodejs.org](https://nodejs.org/).
+3. **Autoriser les scripts PowerShell**, si l'activation de `.venv` échoue :
    ```powershell
    Set-ExecutionPolicy -Scope Process Bypass
    ```
 
----
+## 2. Récupérer le projet et installer le backend
 
-### Étape 1 : Cloner le dépôt et récupérer les fichiers
-
-Ouvrez un terminal **PowerShell** dans votre dossier de travail :
 ```powershell
 git clone https://github.com/rajaeelkamili/detection-bruit.git
 cd detection-bruit
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install webrtcvad-wheels
+python -m pip install resemblyzer --no-deps
+python -m pip install numpy scipy librosa torch sounddevice faster-whisper pytest pytest-asyncio httpx fastapi "uvicorn[standard]" websockets pydantic pandas streamlit
 ```
 
----
+> N'utilisez pas `pip install -r requirements.txt` tel quel : `webrtcvad` sans wheels demande un compilateur C++.
+> Écrivez toujours `python -m pip`, `python -m uvicorn` et `python -m streamlit` : sur certains PC, Windows bloque ou casse les lanceurs `.exe` du `.venv`.
 
-### Étape 2 : Lancer le Backend (Terminal 1)
+## 3. Voix de l'équipe
 
-Dans votre premier terminal PowerShell à la racine du projet `detection-bruit` :
-
-1. **Créer et activer l'environnement virtuel Python** :
-   ```powershell
-   py -3.12 -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   ```
-
-2. **Installer les dépendances** :
-   ```powershell
-   pip install webrtcvad-wheels
-   pip install resemblyzer --no-deps
-   pip install numpy scipy librosa torch sounddevice faster-whisper pytest pytest-asyncio httpx fastapi "uvicorn[standard]" websockets pydantic pandas
-   ```
-   > ⚠️ **Important :** N'exécutez pas un simple `pip install -r requirements.txt` brut, car `webrtcvad` sans wheels requiert un compilateur Visual Studio C++.
-
-3. **Lancer le serveur Backend FastAPI** :
-   ```powershell
-   uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
-   ```
-   ✅ Le backend est prêt lorsqu'il affiche :  
-   `Uvicorn running on http://0.0.0.0:8000`  
-   Documentation interactive disponible sur : `http://localhost:8000/docs`
-
----
-
-### Étape 3 : Lancer l'Interface Web Frontend (Terminal 2)
-
-Ouvrez un **deuxième terminal PowerShell** et rendez-vous dans le dossier `frontend` :
-
-1. **Naviguer dans le dossier frontend** :
-   ```powershell
-   cd detection-bruit\frontend
-   ```
-
-2. **Installer les packages npm** (à faire la première fois) :
-   ```powershell
-   npm install
-   ```
-
-3. **Démarrer l'application Vite** :
-   ```powershell
-   npm run dev
-   ```
-   ✅ Le frontend démarre en quelques secondes sur :  
-   👉 **`http://localhost:5173`** (ouvre automatiquement dans votre navigateur).
-
----
-
-## 🎙️ Comment tester et utiliser l'application
-
-Une fois sur `http://localhost:5173` :
-
-1. **Option A — Mode Démo / Simulation (sans micro requis)** :
-   - Cliquez sur le bouton de lecture **Démarrer** dans la barre de contrôle supérieure.
-   - Les données acoustiques, la sphère 3D, les niveaux dB et les locuteurs s'animent automatiquement grâce à la simulation interne.
-
-2. **Option B — En direct avec votre Micro** :
-   - Assurez-vous que le backend tourne sur le port `8000`.
-   - Autorisez l'accès au microphone dans la notification de votre navigateur.
-   - Parlez à voix haute : le niveau dB en temps réel fait pulser l'orbe 3D, transcrit vos phrases et alimente les indicateurs de bavardage et d'information.
-
-3. **Les 3 écrans disponibles dans le menu de gauche** :
-   - 🔴 **Direct** : Climat de la salle, orbe 3D Fresnel, niveau dB instantané, courbe temporelle et analyse par locuteur.
-   - 👥 **Voix de l'équipe** : Temps de parole individuel, profils vocaux (Rajae, Houda, Ibtissam, Safaa) et transcription des interventions.
-   - 🧠 **Analyse IA** : Synthèse automatique, métriques de concentration, dynamique d'échange et export du rapport de séance.
-
----
-
-## 🧪 Vérification des Tests Automatisés
-
-Pour s'assurer que tout fonctionne sans anomalie :
-
-- **Tester le backend** (dans le Terminal 1 avec `.venv` activé) :
-  ```powershell
-  python -m pytest tests
-  # Doit afficher : 10 passed
-  ```
-- **Tester la compilation du frontend** (dans le dossier `frontend`) :
-  ```powershell
-  npm run build
-  # Doit valider tsc --noEmit et vite build sans erreur
-  ```
-
----
-
-## 👥 Travailler avec Git (Règles pour l'équipe)
-
-Chaque membre doit travailler sur sa propre branche pour éviter d'écraser le travail des autres :
-
-1. **Créer votre branche personnelle** (première fois) :
-   ```powershell
-   git checkout -b prenom        # ex: git checkout -b houda
-   ```
-
-2. **À chaque début de séance** :
-   ```powershell
-   git pull origin main          # Récupérer les dernières nouveautés
-   ```
-
-3. **Pour envoyer vos modifications** :
-   ```powershell
-   git add .
-   git commit -m "feat(module): description courte de ce qui a changé"
-   git push -u origin prenom     # Première fois
-   git push                      # Les fois suivantes
-   ```
-
-4. Rendez-vous ensuite sur GitHub pour ouvrir une **Pull Request** vers la branche `main`.  
-   *Demandez à une camarade de relire et valider avant de fusionner !*
-
----
-
-## 🔊 Étalonnage & Enregistrement des Empreintes Vocales
-
-Pour enregistrer la voix de chaque membre sur le PC de démonstration :
+Les profils vocaux (`profiles/*.npz`) ne sont **pas** dans Git. Le dossier `profils_equipe/` en contient une copie : sur un nouveau PC, avant le premier lancement :
 
 ```powershell
-# Enregistrer 10 secondes de voix pour chaque personne :
+Copy-Item profils_equipe\* profiles\
+```
+
+Les scores sont plus fiables avec des profils enregistrés sur le PC de la démonstration. Pour réenregistrer (15 s par défaut) :
+
+```powershell
 python -m noise_detect.enroll Rajae
 python -m noise_detect.enroll Houda
 python -m noise_detect.enroll Ibtissam
 python -m noise_detect.enroll Safaa
 ```
 
-Pour étalonner les décibels par rapport à la salle :
-1. Lancez `python calibrate.py` avec une application sonomètre sur smartphone à côté du micro.
-2. Renseignez la valeur mesurée pour aligner l'offset dans `noise_detect/config.py`.
+Les profils sont des données personnelles : gardez le dépôt privé.
 
----
+## 4. Lancer le projet
 
-## 🛠️ Dépannage & FAQ
+### Interface Streamlit
+```powershell
+python -m streamlit run app.py
+```
 
-- **Erreur `Set-ExecutionPolicy` lors de l'activation de `.venv`** :  
-  Tapez `Set-ExecutionPolicy -Scope Process Bypass` dans PowerShell, puis relancez `.\.venv\Scripts\Activate.ps1`.
-- **Le micro n'est pas détecté dans le navigateur** :  
-  Vérifiez les permissions du navigateur (icône cadenas à gauche de `http://localhost:5173`) et assurez-vous d'avoir cliqué sur « Autoriser le micro ».
-- **Le Frontend n'arrive pas à contacter le Backend** :  
-  Vérifiez que le terminal Backend tourne bien sur `http://localhost:8000` et qu'aucune autre application n'utilise déjà ce port.
-- **Whisper télécharge des fichiers au premier démarrage** :  
-  C'est normal, le modèle vocal s'initialise lors de la première utilisation (nécessite une connexion Internet de quelques minutes).
+### Backend et web (deux terminaux)
+**Terminal 1**, à la racine du projet, avec `.venv` activé :
+```powershell
+python -m uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
+```
+Vérification : `http://localhost:8000` doit afficher `"app":"SoundScope"`. Documentation de l'API : `http://localhost:8000/docs`.
+
+**Terminal 2** :
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+Ouvrir `http://localhost:5173`. Écrans : **Direct**, **Voix de l'équipe**, **Analyse IA**. Cliquer sur « Démarrer » : en simulation il n'y a rien à régler ; avec le micro, autoriser le micro dans le navigateur (le premier lancement charge Whisper, ce qui peut prendre plusieurs minutes).
+
+### Mobile (React Native, Expo)
+1. Sur le PC, lancer le backend en écoute sur le réseau et autoriser le port (PowerShell administrateur) :
+   ```powershell
+   python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
+   New-NetFirewallRule -DisplayName "SoundScope 8000" -Direction Inbound -Protocol TCP -LocalPort 8000 -Action Allow
+   ```
+2. Relever l'adresse IPv4 du PC (`ipconfig`) et la mettre dans `mobile/src/config.ts` (par exemple `http://192.168.1.103:8000`). **Chaque personne y met sa propre adresse, sans la commiter.**
+3. Le téléphone et le PC sont sur le même Wi-Fi. Test : `http://<adresse>:8000/` dans le navigateur du téléphone.
+4. ```powershell
+   cd mobile
+   npm install
+   npx expo start
+   ```
+   Scanner le QR code avec l'application Expo Go.
+
+## 5. Tests
+
+```powershell
+python -m pytest tests            # moteur noise_detect et interface Streamlit
+python -m pytest backend/tests    # backend FastAPI
+cd frontend; npm run build        # compilation TypeScript du web
+```
+Tout doit passer.
+
+## 6. Réglages
+
+- **Sous-titres en direct avec le micro** (à faire avant de lancer l'application) :
+  ```powershell
+  $env:LIVE_CAPTIONS = "1"
+  ```
+- **Résumé IA** : une clé gratuite suffit, à définir dans la même fenêtre PowerShell avant le lancement. Ne jamais la mettre dans un fichier du projet.
+  ```powershell
+  $env:GROQ_API_KEY = "..."      # ou GEMINI_API_KEY, ou ANTHROPIC_API_KEY
+  ```
+- **Étalonnage des dB** : placer un sonomètre (application de téléphone) près du micro, lancer `python calibrate.py`, saisir la valeur mesurée, puis recopier la ligne `CALIB_OFFSET_DB` affichée dans `noise_detect/config.py`. Mesurer le silence de la salle avec `python mic_test.py` et régler `SILENCE_DB` environ 5 dB au-dessus. À refaire si l'on change de salle.
+
+## 7. Mesures de performance
+
+Les trois interfaces partagent le même moteur : la précision d'identification et de classement est donc identique. Seuls l'affichage et les fonctions disponibles diffèrent.
+
+| Mesure | Valeur |
+|---|---|
+| Transcription d'une phrase (Whisper base) | environ 1,5 s |
+| Test d'identification rapide (5 s, onglet Voix de l'équipe) | 8 sur 8 reconnues au livrable 1 |
+| Délai entre la parole et l'affichage (Streamlit, web, mobile) | à mesurer lors de la répétition |
+
+## 8. Travailler avec Git
+
+1. Récupérer les nouveautés au début de chaque séance : `git pull origin main`.
+2. Ajouter seulement les fichiers voulus (`git add chemin/du/fichier`), puis `git commit -m "feat(module): description courte"` et `git push`.
+3. Chacune relit les modifications des autres avant de fusionner.
+4. Ne jamais commiter : `node_modules`, `dist`, `.env.local`, une clé d'API, ni votre adresse IP personnelle dans `mobile/src/config.ts`.
+5. Après un `git pull`, refaire `npm install` dans `frontend` et dans `mobile` si leurs dépendances ont changé.
