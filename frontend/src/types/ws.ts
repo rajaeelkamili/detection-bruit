@@ -19,6 +19,12 @@ export interface WsSnapshotMessage {
   data: SessionSnapshot;
 }
 
+export interface WsLiveMessage {
+  type: "live";
+  who: string;
+  text: string;
+}
+
 export interface WsStatusMessage {
   type: "status";
   status: SessionStatus;
@@ -39,6 +45,7 @@ export interface WsErrorMessage {
 export type WsDashboardMessage =
   | WsUtteranceMessage
   | WsSnapshotMessage
+  | WsLiveMessage
   | WsStatusMessage
   | WsErrorMessage;
 

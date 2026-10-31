@@ -117,6 +117,12 @@ class QuickTestResult(BaseModel):
 #  Session — snapshot et historique
 # ---------------------------------------------------------------------------
 
+class LiveCaption(BaseModel):
+    """Texte provisoire d'une phrase en cours de prononciation."""
+    who: str
+    text: str
+
+
 class SessionSnapshot(BaseModel):
     """État complet de la session à un instant t."""
     status: SessionStatus = SessionStatus.idle
@@ -124,6 +130,7 @@ class SessionSnapshot(BaseModel):
     speakers: dict[str, SpeakerStats] = Field(default_factory=dict)
     dropped: int = Field(0, description="Segments abandonnés (file pleine)")
     history: list[Utterance] = Field(default_factory=list, description="Dernières phrases (borné)")
+    live: LiveCaption | None = Field(None, description="Texte provisoire en cours (sous-titres en direct)")
 
 
 class LabelCounts(BaseModel):

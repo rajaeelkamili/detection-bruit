@@ -29,6 +29,7 @@ from backend.models.schemas import (
     SessionStatus,
     SpeakerStats,
     SessionSnapshot,
+    LiveCaption,
 )
 from backend.services.ws_manager import dashboard_manager
 
@@ -66,6 +67,8 @@ class SessionManager:
         self._spk = None
         self._asr = None
         self._lock = threading.Lock()
+        self._live = None          # LiveCaptioner (sous-titres en direct) ou None
+        self._live_since = 0
 
     # --- Propriétés -------------------------------------------------------
 
@@ -95,6 +98,8 @@ class SessionManager:
         self._tracker = Tracker(settings.SPEAKERS)
         self._segmenter = Segmenter()
         self._seg_queue = queue.Queue(maxsize=settings.QUEUE_MAX)
+        self._live = None
+        self._live_since = 0
         self._mode = mode
 
         if mode == "demo":
@@ -154,6 +159,7 @@ class SessionManager:
                 self._tracker.pending = (
                     self._seg_queue.qsize() if self._seg_queue else 0
                 )
+            self._push_live(speaking)
 
             if done is not None and self._seg_queue is not None:
                 try:
@@ -167,6 +173,44 @@ class SessionManager:
                     self._seg_queue.put_nowait(done)
                     if self._tracker:
                         self._tracker.dropped = getattr(self._tracker, "dropped", 0) + 1
+
+    # --- Sous-titres en direct (texte provisoire) ---------------------------
+
+    def _start_live_captions(self):
+        """Active les sous-titres si LIVE_CAPTIONS=1 (même interrupteur que Streamlit)."""
+        from noise_detect import config as C
+
+        if not C.LIVE_CAPTIONS or self._tracker is None:
+            return
+        from noise_detect.pipeline import LiveCaptioner
+
+        self._live = LiveCaptioner(self._tracker, self._spk, self._asr)
+        threading.Thread(target=self._run_live, daemon=True, name="live-captions").start()
+
+    def _run_live(self):
+        """Transcrit le dernier extrait reçu et diffuse le texte provisoire."""
+        live = self._live
+        while live is not None and live is self._live and not self._stop_event.is_set():
+            if live.step() and self._tracker is not None and self._tracker.live:
+                self._broadcast_live(self._tracker.live)
+
+    def _push_live(self, speaking: bool):
+        """Toutes les ~LIVE_EVERY_S de parole, envoie l'extrait en cours au transcripteur provisoire."""
+        if self._live is None or self._segmenter is None:
+            return
+        from noise_detect import config as C
+
+        if not speaking:
+            self._live_since = 0
+            return
+        self._live_since += 1
+        every = max(1, int(C.LIVE_EVERY_S * C.SAMPLE_RATE / C.BLOCK))
+        if self._live_since < every:
+            return
+        self._live_since = 0
+        snap = self._segmenter.snapshot()
+        if snap is not None and len(snap) >= C.LIVE_MIN_S * C.SAMPLE_RATE:
+            self._live.submit(snap)
 
     # --- Worker de traitement (thread) ------------------------------------
 
@@ -182,6 +226,7 @@ class SessionManager:
             if self._tracker:
                 self._tracker.status = ready_msg
             self._broadcast_status(SessionStatus.running, ready_msg)
+            self._start_live_captions()
         except Exception as e:
             self._status = SessionStatus.error
             self._broadcast_error(f"Erreur chargement modèles : {e}")
@@ -267,10 +312,12 @@ class SessionManager:
             dur = random.uniform(2.0, 5.0)
 
             if self._tracker:
+                self._demo_live_preview(who, text)
                 self._tracker.topic_text = settings.topic_text
                 self._tracker.use_lexicon = settings.use_lexicon
                 self._tracker.anchors = settings.anchors
                 self._tracker.add(who, db, label, text, "demo", dur=dur)
+                self._tracker.live = None
 
             utterance = Utterance(
                 id=uuid.uuid4().hex[:8],
@@ -285,6 +332,17 @@ class SessionManager:
             )
             self._broadcast_utterance(utterance)
             time.sleep(random.uniform(0.8, 2.0))
+
+    def _demo_live_preview(self, who: str, text: str):
+        """Simule le texte provisoire (mot après mot) avant la phrase finale."""
+        words = text.split()
+        step = max(1, len(words) // 3)
+        for k in range(step, len(words), step):
+            if self._stop_event.is_set():
+                return
+            self._tracker.live = {"who": who, "text": " ".join(words[:k]), "t": time.time()}
+            self._broadcast_live(self._tracker.live)
+            time.sleep(0.5)
 
     # --- Traitement WAV (mode démo fichier) --------------------------------
 
@@ -343,6 +401,10 @@ class SessionManager:
                 noise_duration_pct=round(s["bruit_dur_pct"], 1),
             )
 
+        live = getattr(self._tracker, "live", None)
+        if live and time.time() - live["t"] > 6:      # texte provisoire périmé
+            live = None
+
         # Historique borné (derniers 500)
         history_raw = self._tracker.history_copy()[-500:]
         history = [
@@ -366,6 +428,7 @@ class SessionManager:
             speakers=speakers,
             dropped=getattr(self._tracker, "dropped", 0),
             history=history,
+            live=LiveCaption(who=live["who"], text=live["text"]) if live else None,
         )
 
     # --- Broadcast vers /ws/dashboard -------------------------------------
@@ -373,6 +436,11 @@ class SessionManager:
     def _broadcast_utterance(self, utterance: Utterance):
         dashboard_manager.broadcast_from_thread(
             {"type": "utterance", "data": utterance.model_dump()}
+        )
+
+    def _broadcast_live(self, live: dict):
+        dashboard_manager.broadcast_from_thread(
+            {"type": "live", "who": live["who"], "text": live["text"]}
         )
 
     def _broadcast_status(self, status: SessionStatus, message: str = ""):

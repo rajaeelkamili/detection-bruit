@@ -9,6 +9,7 @@ interface SpeakerCardProps {
   stats: SpeakerStats;
   colorIndex: number;
   lastPhrase?: string;
+  liveText?: string;
   isActive?: boolean;
 }
 
@@ -22,6 +23,7 @@ const PERSONA_CONFIG: Record<string, { gradient: string; role: string; initial: 
 export const SpeakerCard: React.FC<SpeakerCardProps> = ({
   stats,
   lastPhrase,
+  liveText,
   isActive = false,
 }) => {
   const anchors = useSessionStore((state) => state.anchors);
@@ -80,10 +82,16 @@ export const SpeakerCard: React.FC<SpeakerCardProps> = ({
             <ProgressBar infoPct={stats.info_pct} noisePct={stats.noise_pct} />
           </div>
 
-          {lastPhrase && (
-            <p className={styles.lastSpeech} title={lastPhrase}>
-              « {lastPhrase} »
+          {liveText ? (
+            <p className={styles.lastSpeech} style={{ fontStyle: "italic", opacity: 0.8 }} title={liveText}>
+              {liveText} …
             </p>
+          ) : (
+            lastPhrase && (
+              <p className={styles.lastSpeech} title={lastPhrase}>
+                « {lastPhrase} »
+              </p>
+            )
           )}
         </div>
       )}

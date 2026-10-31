@@ -88,6 +88,12 @@ export interface QuickTestResult {
 //  Session
 // ---------------------------------------------------------------------------
 
+/** Texte provisoire d'une phrase en cours (sous-titres en direct). */
+export interface LiveCaption {
+  who: string;
+  text: string;
+}
+
 /** Snapshot complet de la session. */
 export interface SessionSnapshot {
   status: SessionStatus;
@@ -95,6 +101,7 @@ export interface SessionSnapshot {
   speakers: Record<string, SpeakerStats>;
   dropped: number;
   history: Utterance[];
+  live?: LiveCaption | null;
 }
 
 /** Compteurs globaux par type de phrase. */
