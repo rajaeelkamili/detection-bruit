@@ -1,3 +1,4 @@
-// Adresse du PC qui lance le backend (voir `ipconfig`, ligne « Adresse IPv4 »).
-// Le téléphone et le PC doivent être sur le même Wi-Fi. Pas de « localhost » ici.
-export const API_URL = "http://192.168.1.103:8000";
+// Adresse du backend. Chaque personne la met dans mobile/.env.local (non commité) :
+//   EXPO_PUBLIC_API_URL=http://192.168.1.103:8000
+// Le script setup.ps1 crée ce fichier avec l'adresse du PC.
+export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://192.168.1.100:8000";

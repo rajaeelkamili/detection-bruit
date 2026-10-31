@@ -10,7 +10,7 @@ Le projet a **un seul moteur** (`noise_detect` : Whisper, identification des voi
 | Dossier | `app.py` | `frontend/` | `mobile/` |
 | Passe par le backend FastAPI | non (moteur intégré) | oui | oui |
 | Simulation, démarrer et arrêter | oui | oui | oui |
-| Micro | micro du PC | micro du navigateur | non : le mobile affiche la session |
+| Micro | micro du PC | micro du navigateur | micro du téléphone |
 | Niveaux dB, % information, % bruit par personne | oui | oui | oui |
 | Sous-titres en direct | oui | oui | oui |
 | Voix de l'équipe | enregistrement et test | enregistrement et test | liste des profils |
@@ -32,20 +32,15 @@ Les sous-titres en direct demandent `LIVE_CAPTIONS=1` avec le micro (voir la sec
    Set-ExecutionPolicy -Scope Process Bypass
    ```
 
-## 2. Récupérer le projet et installer le backend
+## 2. Installer le projet (une seule commande)
 
-```powershell
 git clone https://github.com/rajaeelkamili/detection-bruit.git
 cd detection-bruit
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install webrtcvad-wheels
-python -m pip install resemblyzer --no-deps
-python -m pip install numpy scipy librosa torch sounddevice faster-whisper pytest pytest-asyncio httpx fastapi "uvicorn[standard]" websockets pydantic pandas streamlit
-```
+powershell -ExecutionPolicy Bypass -File .\setup.ps1
 
-> N'utilisez pas `pip install -r requirements.txt` tel quel : `webrtcvad` sans wheels demande un compilateur C++.
-> Écrivez toujours `python -m pip`, `python -m uvicorn` et `python -m streamlit` : sur certains PC, Windows bloque ou casse les lanceurs `.exe` du `.venv`.
+Le script crée le `.venv` (Python 3.12), installe les bibliothèques Python et npm (web et mobile),
+copie les voix de l'équipe dans `profiles/` et crée `mobile/.env.local` avec l'adresse IP du PC.
+Il ne lance rien : voir la section 4.
 
 ## 3. Voix de l'équipe
 
@@ -96,12 +91,15 @@ Ouvrir `http://localhost:5173`. Écrans : **Direct**, **Voix de l'équipe**, **A
    ```
 2. Relever l'adresse IPv4 du PC (`ipconfig`) et la mettre dans `mobile/src/config.ts` (par exemple `http://192.168.1.103:8000`). **Chaque personne y met sa propre adresse, sans la commiter.**
 3. Le téléphone et le PC sont sur le même Wi-Fi. Test : `http://<adresse>:8000/` dans le navigateur du téléphone.
-4. ```powershell
+4. Le micro du téléphone demande une application de développement : Expo Go ne suffit pas.
+   Une personne (Rajae) la construit une fois dans le cloud avec EAS :
    cd mobile
    npm install
-   npx expo start
-   ```
-   Scanner le QR code avec l'application Expo Go.
+   npx eas-cli@latest login
+   npx eas-cli@latest build --profile development --platform android
+   Installer ensuite l'APK téléchargé sur le téléphone Android (« Installer quand même » dans Play Protect).
+5. Lancer l'application : `npx expo start --dev-client`, ouvrir l'application SoundScope (pas Expo Go) sur le téléphone et scanner le QR code.
+6. Dans l'application, choisir « Micro du téléphone » puis « Démarrer avec le micro ».
 
 ## 5. Tests
 
@@ -133,6 +131,7 @@ Les trois interfaces partagent le même moteur : la précision d'identification 
 | Transcription d'une phrase (Whisper base) | environ 1,5 s |
 | Test d'identification rapide (5 s, onglet Voix de l'équipe) | 8 sur 8 reconnues au livrable 1 |
 | Délai entre la parole et l'affichage (Streamlit, web, mobile) | à mesurer lors de la répétition |
+| Délai entre la parole et l'affichage (micro du téléphone) | à mesurer |
 
 ## 8. Travailler avec Git
 
