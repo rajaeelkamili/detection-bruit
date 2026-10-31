@@ -76,7 +76,7 @@ export function useWebSocket() {
               addUtterance(msg.data);
               break;
             case "live":
-              setLive({ who: msg.who, text: msg.text });
+              setLive(msg.text ? { who: msg.who, text: msg.text } : null);
               break;
             case "status":
               setStatus(msg.status);
