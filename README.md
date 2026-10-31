@@ -34,9 +34,11 @@ Les sous-titres en direct demandent `LIVE_CAPTIONS=1` avec le micro (voir la sec
 
 ## 2. Installer le projet (une seule commande)
 
-git clone https://github.com/rajaeelkamili/detection-bruit.git
-cd detection-bruit
-powershell -ExecutionPolicy Bypass -File .\setup.ps1
+   ```powershell
+   git clone https://github.com/rajaeelkamili/detection-bruit.git
+   cd detection-bruit
+   powershell -ExecutionPolicy Bypass -File .\setup.ps1
+   ```
 
 Le script crée le `.venv` (Python 3.12), installe les bibliothèques Python et npm (web et mobile),
 copie les voix de l'équipe dans `profiles/` et crée `mobile/.env.local` avec l'adresse IP du PC.
