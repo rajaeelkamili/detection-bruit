@@ -127,6 +127,7 @@ def _run_mic(tracker, stop_event):
     if stop_event.is_set():                     # un autre démarrage a pris la suite
         return
     tracker.dropped = 0
+    live = None                                 # texte provisoire (Vosk ou Whisper)
     audio_q = queue.Queue()
     seg_q = queue.Queue(maxsize=C.QUEUE_MAX)
 
@@ -150,11 +151,20 @@ def _run_mic(tracker, stop_event):
                 tracker.processing = False
                 tracker.last_proc_s = time.time() - t0
                 tracker.live = None
+                if hasattr(live, "reset_who"):
+                    live.reset_who()
 
     threading.Thread(target=worker, daemon=True).start()
     segmenter = Segmenter()
-    live = LiveCaptioner(tracker, spk, asr) if C.LIVE_CAPTIONS else None
-    if live:
+    from noise_detect.stream_asr import StreamCaptioner, find_model
+    model = find_model()
+    if model:                                   # texte en flux continu (Vosk), mot après mot
+        try:
+            live = StreamCaptioner(model, tracker, spk, stop_event, lambda _live: None)
+        except Exception as e:
+            tracker.status = f"{ready} (Vosk indisponible : {type(e).__name__})"
+    if live is None and C.LIVE_CAPTIONS:        # sinon texte provisoire par Whisper
+        live = LiveCaptioner(tracker, spk, asr)
         def live_worker():
             while not stop_event.is_set():
                 live.step()
@@ -170,6 +180,8 @@ def _run_mic(tracker, stop_event):
                 continue
             done, tracker.speaking = segmenter.push(block)
             tracker.pending = seg_q.qsize()
+            if hasattr(live, "feed"):                         # son envoyé à Vosk (flux continu)
+                live.feed((np.clip(block, -1, 1) * 32767).astype(np.int16).tobytes(), tracker.speaking)
             if live and tracker.speaking:                    # texte provisoire toutes les ~1,5 s de parole
                 since += 1
                 if since >= every:

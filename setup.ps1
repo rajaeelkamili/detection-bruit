@@ -16,6 +16,14 @@ Write-Host "2/5 Bibliotheques Python (quelques minutes)..." -ForegroundColor Cya
 & $py -m pip install --no-deps -r requirements.txt
 Check "Installation des bibliotheques Python impossible"
 
+Write-Host "Modele de reconnaissance en continu (Vosk)..." -ForegroundColor Cyan
+if (-not (Test-Path models\vosk-model-small-fr-0.22)) {
+    New-Item -ItemType Directory -Force models | Out-Null
+    Invoke-WebRequest https://huggingface.co/rhasspy/vosk-models/resolve/main/fr/vosk-model-small-fr-0.22.zip -OutFile models\vosk-fr.zip
+    Expand-Archive models\vosk-fr.zip models
+    Remove-Item models\vosk-fr.zip
+}
+
 Write-Host "3/5 Voix de l'equipe..." -ForegroundColor Cyan
 New-Item -ItemType Directory -Force profiles | Out-Null
 if (-not (Get-ChildItem profiles -Filter *.npz -ErrorAction SilentlyContinue)) {

@@ -62,6 +62,7 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<"mic" | "demo">("mic");
   const [micOn, setMicOn] = useState(false);
+  const [liveWs, setLiveWs] = useState<{ who: string; text: string; at: number } | null>(null);
   const [now, setNow] = useState(Date.now());
   const [lastOk, setLastOk] = useState<number | null>(null);
   const [pulse, setPulse] = useState<{ name: string; until: number } | null>(null);
@@ -83,6 +84,35 @@ export default function App() {
     refresh();
     const id = setInterval(refresh, 1000);
     return () => clearInterval(id);
+  }, [refresh]);
+
+  // Texte provisoire reçu en direct (WebSocket), sans attendre la lecture de l'état.
+  useEffect(() => {
+    let ws: WebSocket | null = null;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let closed = false;
+    const connect = () => {
+      ws = new WebSocket(API_URL.replace(/^http/, "ws") + "/ws/dashboard");
+      ws.onmessage = (e) => {
+        try {
+          const msg = JSON.parse(String(e.data));
+          if (msg.type === "live") setLiveWs(msg.text ? { who: msg.who, text: msg.text, at: Date.now() } : null);
+          else if (msg.type === "utterance") {
+            setLiveWs(null);
+            refresh();
+          }
+        } catch {}
+      };
+      ws.onclose = () => {
+        if (!closed) timer = setTimeout(connect, 2000);
+      };
+    };
+    connect();
+    return () => {
+      closed = true;
+      if (timer) clearTimeout(timer);
+      ws?.close();
+    };
   }, [refresh]);
 
   useEffect(() => {
@@ -145,7 +175,8 @@ export default function App() {
   const recent = snap ? snap.history.slice(-6).reverse() : [];
   const source = snap?.mode === "demo" ? "simulation" : "micro";
   const pulsing = pulse !== null && now < pulse.until;
-  const activeName = snap?.live?.who ?? (pulsing ? pulse!.name : undefined);
+  const live = liveWs && now - liveWs.at < 6000 ? liveWs : snap?.live ?? null;
+  const activeName = live?.who || (pulsing ? pulse!.name : undefined);
   const lastDb = snap && snap.history.length ? snap.history[snap.history.length - 1].db_level : 0;
   const loud = pulsing && lastDb >= 100;
   const ago = lastOk ? Math.max(0, Math.round((now - lastOk) / 1000)) : null;
@@ -216,7 +247,13 @@ export default function App() {
                   : "La simulation génère de fausses phrases pour tester l'affichage."}
               </Text>
             </View>
-
+            {live && !people.some((p) => p.name === live.who) ? (
+              <View style={s.card}>
+                <Text style={s.dim}>Parole en cours</Text>
+                <Text style={s.live}>{live.text} …</Text>
+              </View>
+            ) : null}
+            
             {people.length === 0 && (
               <Text style={s.empty}>Aucune parole analysée pour l'instant. Démarre l'écoute pour voir les niveaux par personne.</Text>
             )}
@@ -225,7 +262,7 @@ export default function App() {
                 key={p.name}
                 p={p}
                 active={activeName === p.name && running}
-                liveText={snap?.live?.who === p.name ? snap.live.text : undefined}
+                liveText={live && live.who === p.name ? live.text : undefined}
               />
             ))}
 

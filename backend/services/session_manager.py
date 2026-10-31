@@ -99,6 +99,8 @@ class SessionManager:
         self._tracker = Tracker(settings.SPEAKERS)
         self._segmenter = Segmenter()
         self._seg_queue = queue.Queue(maxsize=settings.QUEUE_MAX)
+        if self._live is not None and hasattr(self._live, "close"):
+            self._live.close()
         self._live = None
         self._live_since = 0
         self._carry = np.zeros(0, dtype=np.float32)
@@ -163,6 +165,9 @@ class SessionManager:
                     self._seg_queue.qsize() if self._seg_queue else 0
                 )
             self._push_live(speaking)
+            if self._live is not None and hasattr(self._live, "feed"):
+                # texte provisoire en flux continu (Vosk), seulement pendant la parole
+                self._live.feed((np.clip(block, -1, 1) * 32767).astype(np.int16).tobytes(), speaking)
 
             if done is not None and self._seg_queue is not None:
                 try:
@@ -180,15 +185,36 @@ class SessionManager:
     # --- Sous-titres en direct (texte provisoire) ---------------------------
 
     def _start_live_captions(self):
-        """Active les sous-titres si LIVE_CAPTIONS=1 (même interrupteur que Streamlit)."""
+        """Texte provisoire : Vosk en flux continu s'il est installé, sinon Whisper (LIVE_CAPTIONS=1)."""
         from noise_detect import config as C
+        from noise_detect.stream_asr import StreamCaptioner, find_model
 
-        if not C.LIVE_CAPTIONS or self._tracker is None:
+        if self._tracker is None:
+            return
+        model = find_model()
+        if model:
+            try:
+                self._live = StreamCaptioner(
+                    model, self._tracker, self._spk, self._stop_event, self._broadcast_live
+                )
+                logger.info("Sous-titres en flux continu (Vosk) : %s", model)
+                return
+            except Exception as e:
+                logger.warning("Vosk indisponible, repli sur Whisper : %s", e)
+        if not C.LIVE_CAPTIONS:
             return
         from noise_detect.pipeline import LiveCaptioner
 
         self._live = LiveCaptioner(self._tracker, self._spk, self._asr)
         threading.Thread(target=self._run_live, daemon=True, name="live-captions").start()
+
+    def _clear_live(self):
+        """Fin de traitement d'une phrase : le texte provisoire disparaît."""
+        if hasattr(self._live, "reset_who"):
+            self._live.reset_who()
+        if self._tracker is not None and getattr(self._tracker, "live", None):
+            self._tracker.live = None
+            dashboard_manager.broadcast_from_thread({"type": "live", "who": "", "text": ""})
 
     def _run_live(self):
         """Transcrit le dernier extrait reçu et diffuse le texte provisoire."""
@@ -255,6 +281,7 @@ class SessionManager:
                 if self._tracker:
                     self._tracker.processing = False
                     self._tracker.last_proc_s = time.time() - t0
+                self._clear_live()
 
     def _process_segment(self, audio: np.ndarray) -> Utterance | None:
         """Traite un segment audio complet : dB, acoustique, locuteur, transcription, décision.

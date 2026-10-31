@@ -421,7 +421,7 @@ def _activity_html(activity, latency, timing=None, live=None):
                   f'texte {timing["texte"]:.1f} s ({timing["passes"]} passe{"s" if timing["passes"] > 1 else ""})</div>')
     dots = '<span class="dots"><i></i><i></i><i></i></span>'
     if live:
-        return (f'<div class="act">{dots} <b>{_esc(live["who"])}</b> : <span dir="auto">{_esc(live["text"][-70:])}</span> …</div>'
+        return (f'<div class="act">{dots} <b>{_esc(live["who"] or "…")}</b> : <span dir="auto">{_esc(live["text"][-70:])}</span> …</div>'
                 f'{detail}')
     if activity == "speaking":
         return f'<div class="act">{dots} Voix détectée…{lat}</div>{detail}'

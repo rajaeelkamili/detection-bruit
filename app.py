@@ -64,7 +64,11 @@ def _fmt_duree(secondes: float) -> str:
     return f"{s // 60} min {s % 60:02d} s"
 
 
-@st.fragment(run_every=0.6 if C.LIVE_CAPTIONS else 1)
+from noise_detect.stream_asr import find_model
+LIVE_FAST = C.LIVE_CAPTIONS or find_model() is not None
+
+
+@st.fragment(run_every=0.4 if LIVE_FAST else 1)
 
 def board():
     if "tracker" not in ss:

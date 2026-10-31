@@ -12,7 +12,7 @@ Le projet a **un seul moteur** (`noise_detect` : Whisper, identification des voi
 | Simulation, démarrer et arrêter | oui | oui | oui |
 | Micro | micro du PC | micro du navigateur | micro du téléphone |
 | Niveaux dB, % information, % bruit par personne | oui | oui | oui |
-| Sous-titres en direct | oui | oui | oui |
+| Sous-titres en direct | mot après mot (Vosk), puis phrase finale Whisper | idem | idem |
 | Voix de l'équipe | enregistrement et test | enregistrement et test | liste des profils |
 | Résumé IA et export CSV | oui | oui | non |
 
@@ -114,7 +114,9 @@ Tout doit passer.
 
 ## 6. Réglages
 
-- **Sous-titres en direct avec le micro** (à faire avant de lancer l'application) :
+- **Sous-titres en direct** : le texte s'affiche mot après mot avec Vosk (français), puis la phrase finale de Whisper le remplace.
+  Le modèle (`models/vosk-model-small-fr-0.22`) est téléchargé par `setup.ps1`. Sans lui, le texte provisoire vient de Whisper
+  (activer avec `$env:LIVE_CAPTIONS = "1"`, avec 2 à 4 secondes de retard).
   ```powershell
   $env:LIVE_CAPTIONS = "1"
   ```
