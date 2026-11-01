@@ -1,8 +1,32 @@
 import { PermissionsAndroid, Platform } from "react-native";
-import { addErrorListener, addFrameListener, requestPermission, start, stop } from "expo-stream-audio";
 import { API_URL } from "./config";
 
+declare const require: (name: string) => any;
+
 type Sub = { remove: () => void };
+type Native = {
+  addErrorListener: (cb: (e: { message: string }) => void) => Sub;
+  addFrameListener: (cb: (f: { pcmBase64: string; sampleRate: number }) => void) => Sub;
+  requestPermission: () => Promise<string>;
+  start: (opts: { sampleRate: number; frameDurationMs: number }) => Promise<unknown>;
+  stop: () => Promise<unknown>;
+};
+
+// Le module du micro est natif : absent d'Expo Go (par exemple sur iPhone),
+// présent dans l'application de développement Android.
+let native: Native | null | undefined;
+function loadNative(): Native | null {
+  if (native === undefined) {
+    try {
+      native = require("expo-stream-audio") as Native;
+    } catch {
+      native = null;
+    }
+  }
+  return native;
+}
+export const micAvailable = () => loadNative() !== null;
+
 let ws: WebSocket | null = null;
 let frameSub: Sub | null = null;
 let errorSub: Sub | null = null;
@@ -39,14 +63,18 @@ export async function stopPhoneMic(): Promise<void> {
     ws = null;
   }
   try {
-    await stop();
+    await loadNative()?.stop();
   } catch {}
 }
 
 export async function startPhoneMic(onError: (message: string) => void): Promise<void> {
+  const mic = loadNative();
+  if (!mic) {
+    throw new Error("Le micro du téléphone n'est pas disponible dans Expo Go : utilise l'application de développement (Android).");
+  }
   await stopPhoneMic();
 
-  let permission = await requestPermission();
+  let permission = await mic.requestPermission();
   if (Platform.OS === "android" && permission !== "granted") {
     const r = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);
     if (r === PermissionsAndroid.RESULTS.GRANTED) permission = "granted";
@@ -72,13 +100,13 @@ export async function startPhoneMic(onError: (message: string) => void): Promise
   socket.onclose = () => onError("La connexion audio avec le backend s'est fermée.");
   ws = socket;
 
-  frameSub = addFrameListener((frame) => {
+  frameSub = mic.addFrameListener((frame) => {
     if (frame.sampleRate !== 16000) {
       onError(`Fréquence ${frame.sampleRate} Hz non prise en charge (16 000 Hz attendus).`);
       return;
     }
     if (ws && ws.readyState === 1) ws.send(base64ToBuffer(frame.pcmBase64));
   });
-  errorSub = addErrorListener((e) => onError(`Erreur micro : ${e.message}`));
-  await start({ sampleRate: 16000, frameDurationMs: 100 });
+  errorSub = mic.addErrorListener((e) => onError(`Erreur micro : ${e.message}`));
+  await mic.start({ sampleRate: 16000, frameDurationMs: 100 });
 }

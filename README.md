@@ -103,6 +103,8 @@ Ouvrir `http://localhost:5173`. Écrans : **Direct**, **Voix de l'équipe**, **A
 5. Lancer l'application : `npx expo start --dev-client`, ouvrir l'application SoundScope (pas Expo Go) sur le téléphone et scanner le QR code.
 6. Dans l'application, choisir « Micro du téléphone » puis « Démarrer avec le micro ».
 
+> iPhone : l'application avec micro demande un build Android (EAS). Sur iPhone, utiliser Expo Go (`npx expo start --go`) : affichage seulement, sans micro du téléphone.
+
 ## 5. Tests
 
 ```powershell
