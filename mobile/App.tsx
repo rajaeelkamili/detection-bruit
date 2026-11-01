@@ -3,7 +3,7 @@ import { Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } fr
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { api } from "./src/api";
 import { API_URL } from "./src/config";
-import { startPhoneMic, stopPhoneMic } from "./src/mic";
+import { micAvailable, startPhoneMic, stopPhoneMic } from "./src/mic";
 import type { Snapshot, Speaker, Stat } from "./src/types";
 
 const C = {
@@ -60,7 +60,7 @@ export default function App() {
   const [speakers, setSpeakers] = useState<Speaker[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [mode, setMode] = useState<"mic" | "demo">("mic");
+  const [mode, setMode] = useState<"mic" | "demo">(micAvailable() ? "mic" : "demo");
   const [micOn, setMicOn] = useState(false);
   const [liveWs, setLiveWs] = useState<{ who: string; text: string; at: number } | null>(null);
   const [now, setNow] = useState(Date.now());
@@ -229,7 +229,7 @@ export default function App() {
               </View>
               {!running && !loading && (
                 <View style={[s.tabs, { marginHorizontal: 0 }]}>
-                  {(["mic", "demo"] as const).map((m) => (
+                  {(micAvailable() ? (["mic", "demo"] as const) : (["demo"] as const)).map((m) => (
                     <Pressable key={m} style={[s.tab, mode === m && s.tabOn]} onPress={() => setMode(m)}>
                       <Text style={[s.tabText, mode === m && s.tabTextOn]}>{m === "mic" ? "Micro du téléphone" : "Simulation"}</Text>
                     </Pressable>
@@ -241,6 +241,11 @@ export default function App() {
                   {loading ? "Annuler le chargement" : running ? "Arrêter l'écoute" : mode === "mic" ? "Démarrer avec le micro" : "Démarrer la simulation"}
                 </Text>
               </Pressable>
+              {!micAvailable() && (
+                <Text style={s.dim}>
+                  Micro du téléphone indisponible dans Expo Go : démarre l'écoute depuis le web ou Streamlit, ce téléphone affiche les résultats.
+                </Text>
+              )}
               <Text style={s.dim}>
                 {mode === "mic"
                   ? "Le téléphone envoie le son au backend, qui identifie les voix et affiche les résultats ici et sur le web."
