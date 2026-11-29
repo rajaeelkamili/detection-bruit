@@ -380,6 +380,27 @@ def insights_tab():
     insights_view()
     st.download_button("⬇️ Télécharger le résumé (.md)", data=insights.to_markdown(insights.analyze(hist), C.APP_NAME),
                        file_name="resume_seance.md", mime="text/markdown")
+    _md = insights.to_markdown(insights.analyze(hist), C.APP_NAME)
+    st.download_button("⬇️ Télécharger le résumé (.pdf)", data=insights.to_pdf(_md),
+                       file_name="resume_seance.pdf", mime="application/pdf")
+    st.markdown("---")
+    with st.expander("📚 Tableau de bord enseignant — séances sauvegardées", expanded=False):
+        import glob, json, os
+        files = sorted(glob.glob(os.path.join(os.path.dirname(__file__), "sessions", "seance_*.json")), reverse=True)
+        if not files:
+            st.caption("Aucune séance sauvegardée pour l'instant.")
+        else:
+            rows = []
+            for f in files[:20]:
+                try:
+                    data = json.load(open(f, encoding="utf-8"))
+                    rows.append({"fichier": os.path.basename(f), "phrases": len(data),
+                                 "personnes": len({h["personne"] for h in data})})
+                except Exception:
+                    pass
+            if rows:
+                import pandas as pd
+                st.dataframe(pd.DataFrame(rows))
     st.markdown("---")
     st.markdown("#### ✨ Résumé rédigé par un modèle de langage — optionnel, en ligne")
     if not llm.available():

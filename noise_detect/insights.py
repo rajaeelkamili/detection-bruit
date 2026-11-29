@@ -144,6 +144,42 @@ def format_transcript(history, limit_chars=6000):
     return text[-limit_chars:] if len(text) > limit_chars else text
 
 
+def to_pdf(text, title="SoundScope"):
+    """Génère un PDF minimal (texte brut) à partir d'un texte, sans dépendance externe."""
+    # Encodage WinAnsi (latin-1) pour les polices standard PDF
+    safe_lines = []
+    for line in str(text).splitlines():
+        try:
+            safe_lines.append(line.encode("latin-1", "replace").decode("latin-1"))
+        except Exception:
+            safe_lines.append(line.encode("ascii", "replace").decode("ascii"))
+    content = "BT\n/F1 10 Tf\n50 780 Td\n14 TL\n"
+    for line in safe_lines:
+        esc = line.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+        content += f"({esc}) Tj T*\n"
+    content += "ET\n"
+    content_bytes = content.encode("latin-1")
+    objects = []
+    objects.append(b"<< /Type /Catalog /Pages 2 0 R >>")
+    objects.append(b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>")
+    objects.append(b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>")
+    objects.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
+    objects.append(b"<< /Length %d >>\nstream\n" % len(content_bytes) + content_bytes + b"\nendstream")
+    # assemble
+    out = b"%PDF-1.4\n"
+    offsets = []
+    for i, obj in enumerate(objects, start=1):
+        offsets.append(len(out))
+        out += f"{i} 0 obj\n".encode("ascii") + obj + b"\nendobj\n"
+    xref_pos = len(out)
+    out += f"xref\n0 {len(objects) + 1}\n".encode("ascii")
+    out += b"0000000000 65535 f \n"
+    for off in offsets:
+        out += f"{off:010d} 00000 n \n".encode("ascii")
+    out += (f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n").encode("ascii")
+    return out
+
+
 def to_markdown(data, app_name="SoundScope"):
     a = data["atmosphere"]
     out = [f"# Résumé de la séance – {app_name}", "",

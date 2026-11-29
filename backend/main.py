@@ -85,6 +85,30 @@ if settings.API_TOKEN:
 
     app.add_middleware(_TokenMiddleware)
 
+# Rate limiting optionnel (variable SOUNDSCOPE_RATE_LIMIT = requêtes/minute par IP, 0 = désactivé)
+_rate = int(os.environ.get("SOUNDSCOPE_RATE_LIMIT", "0") or 0)
+if _rate > 0:
+    import time as _t
+    from starlette.middleware.base import BaseHTTPMiddleware
+    from starlette.responses import JSONResponse
+
+    class _RateLimitMiddleware(BaseHTTPMiddleware):
+        def __init__(self, app):
+            super().__init__(app)
+            self.hits = {}
+
+        async def dispatch(self, request, call_next):
+            ip = request.client.host if request.client else "unknown"
+            now = _t.time()
+            window = self.hits.setdefault(ip, [])
+            window[:] = [t for t in window if now - t < 60]
+            if len(window) >= _rate:
+                return JSONResponse({"detail": "trop de requêtes"}, status_code=429)
+            window.append(now)
+            return await call_next(request)
+
+    app.add_middleware(_RateLimitMiddleware)
+
 # Enregistrement des routeurs
 app.include_router(audio_ws.router)
 app.include_router(dashboard_ws.router)
