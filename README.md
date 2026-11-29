@@ -63,6 +63,9 @@ python -m noise_detect.enroll Safaa
 
 Les profils sont des données personnelles : gardez le dépôt privé.
 
+Le seuil d'identification réglé depuis l'onglet « Voix de l'équipe » est enregistré dans
+`profiles/threshold.json`. Ce fichier n'est pas dans Git : après un réglage sur le PC de la démo,
+copiez-le dans `profils_equipe/` (ou sur chaque PC) pour que tout le monde profite du même seuil.
 ## 4. Lancer le projet
 
 ### Interface Streamlit

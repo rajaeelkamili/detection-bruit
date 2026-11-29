@@ -157,6 +157,103 @@ def recording_panel():
         return
     st.markdown(recording_html(rec.snapshot()), unsafe_allow_html=True)
 
+@st.fragment(run_every=1)
+def idtest_panel():
+    """Test d'identification à quatre : essais de 4 s, matrice de confusion, seuil conseillé."""
+    import pandas as pd
+    import test_identification as ti
+
+    listening = "stop" in ss and not ss.stop.is_set()
+    rec = ss.get("rec")
+    busy = rec is not None and not rec.done
+    it = ss.get("idtest")
+    if it and rec is not None and rec.done and getattr(rec, "for_idtest", False) and not getattr(rec, "used", False):
+        rec.used = True                                       # un essai terminé est compté une seule fois
+        if rec.result and not rec.error and it["i"] < len(it["steps"]):
+            step = it["steps"][it["i"]]
+            it["trials"].append({"true": step["true"], "scores": rec.result["scores"],
+                                 "forced": ti.UNKNOWN if rec.result["noise"] else None})
+            it["thr0"], it["engine"] = rec.result["threshold"], rec.result.get("engine", "gmm")
+            it["last"] = f"{step['true']} → reconnu : {rec.result['who']}"
+            it["i"] += 1
+
+    if it is None:
+        names = list(C.SPEAKERS)
+        missing = [n for n in names if not voices.profile_info(n)["exists"]]
+        present = st.multiselect("Qui est présent ?", names, default=[n for n in names if n not in missing])
+        n = st.number_input("Essais par personne", 1, 10, 3)
+        extras = st.checkbox("Ajouter une voix inconnue et un bruit (utile pour régler le seuil)", True)
+        no_profile = [p for p in present if p in missing]
+        if missing:
+            st.warning("Pas encore de voix enregistrée pour : " + ", ".join(missing)
+                       + ". Enregistrez-les ci-dessus pour les inclure dans le test.")
+        if st.button("▶ Démarrer le test", disabled=listening or busy or not present or bool(no_profile)):
+            steps = [{"true": p, "txt": f"{p} parle", "k": i} for p in present for i in range(int(n))]
+            if extras:
+                steps += [{"true": ti.UNKNOWN, "txt": "Une voix NON enregistrée parle (vidéo, podcast ou personne extérieure)"}] * 2
+                steps += [{"true": ti.UNKNOWN, "txt": "BRUIT : claquez dans les mains ou tapez sur la table (personne ne parle)"}]
+            ss.idtest = {"steps": steps, "trials": [], "i": 0, "thr0": None, "engine": "gmm", "last": ""}
+            st.rerun(scope="fragment")
+        return
+
+    steps, i = it["steps"], it["i"]
+    if i < len(steps):
+        step = steps[i]
+        st.progress(i / len(steps), text=f"Essai {i + 1} sur {len(steps)}")
+        st.markdown(f"**{step['txt']}**")
+        if step["true"] != ti.UNKNOWN:
+            st.caption(f"Suggestion : « {ti.PHRASES[(i * 3) % len(ti.PHRASES)]} »")
+        if it["last"]:
+            st.caption(f"Essai précédent : {it['last']}")
+        a, b, c = st.columns(3)
+        if a.button("🎤 Lancer l'essai (4 s)", key=f"idtrial_{i}", disabled=listening or busy, use_container_width=True):
+            r = voices.start_quick_test(4)
+            r.for_idtest = True
+            ss.rec = r
+            st.rerun(scope="fragment")
+        if b.button("⏭ Passer", key=f"idskip_{i}", disabled=busy, use_container_width=True):
+            it["i"] += 1
+            st.rerun(scope="fragment")
+        if c.button("✖ Annuler le test", key="idcancel", disabled=busy, use_container_width=True):
+            ss.idtest = None
+            st.rerun(scope="fragment")
+        return
+
+    trials, thr0 = it["trials"], it["thr0"]
+    st.success("Test terminé.")
+    if not trials or thr0 is None:
+        st.info("Aucun essai enregistré.")
+    else:
+        names = list(C.SPEAKERS)
+        labels = names + [ti.UNKNOWN]
+        m = ti.confusion(trials, names, thr0)
+        rows = [t for t in labels if sum(m[t].values())]
+        st.markdown(f"**Matrice de confusion** (seuil actuel : {thr0})")
+        st.dataframe(pd.DataFrame([[m[t][p] for p in labels] for t in rows], index=rows, columns=labels))
+        acc, rank = ti.accuracy_by_label(trials, thr0), ti.ranking_accuracy(trials)
+        st.dataframe(pd.DataFrame(
+            [{"Vrai": t, "Reconnue": f"{ok}/{tot}", "Bon profil le plus proche": f"{rank[t][0]}/{rank[t][1]}" if t in rank else "–"}
+             for t, (ok, tot) in acc.items()]).set_index("Vrai"))
+        good = sum(ok for ok, _ in acc.values())
+        st.metric("Réussite totale", f"{good}/{sum(tot for _, tot in acc.values())}")
+        gap = ti.margins(trials, thr0)
+        if gap is not None:
+            st.caption(f"Écart moyen entre le meilleur et le deuxième profil : {gap:.2f} (confortable au-dessus de 0,10).")
+        best = ti.best_threshold(trials)
+        if best:
+            thr, frr, far = best
+            st.info(f"Seuil conseillé : **{thr:.2f}** (bonnes voix refusées : {frr:.0%}, mauvaises acceptées : {far:.0%}).")
+            if st.button(f"✅ Appliquer le seuil {thr:.2f}", key="idapply"):
+                key, val = voices.apply_threshold(it["engine"], thr)
+                st.success(f"{key} = {val} : appliqué et enregistré dans profiles/threshold.json. "
+                           "Pour les autres PC, copiez ce fichier dans profils_equipe/.")
+        csv = "vrai;" + ";".join(names) + ";reconnu\n" + "\n".join(
+            ";".join([t["true"]] + [f"{t['scores'].get(n, 0):.3f}" for n in names] + [ti.decision(t, thr0)]) for t in trials)
+        st.download_button("⬇️ Télécharger les résultats (CSV)", data=csv.encode("utf-8-sig"),
+                           file_name="resultats_identification.csv", mime="text/csv")
+    if st.button("🔄 Refaire un test", key="idreset"):
+        ss.idtest = None
+        st.rerun(scope="fragment")
 
 def voices_tab():
     listening = "stop" in ss and not ss.stop.is_set()
@@ -203,6 +300,10 @@ def voices_tab():
     if st.button("🔎 Qui parle ? Test rapide de 5 s", disabled=listening or busy):
         ss.rec = voices.start_quick_test(5)
         st.rerun()
+    with st.expander("🧪 Test d'identification à quatre (matrice de confusion et réglage du seuil)", expanded=False):
+        st.caption("À faire ensemble, sur le PC de la démonstration : chacune parle à son tour pendant 4 s. "
+                   "L'interface mesure les confusions et propose le meilleur seuil.")
+        idtest_panel()
 
 
 # ------------------------------------------------------------------ onglet « Analyse IA »

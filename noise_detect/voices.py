@@ -113,6 +113,25 @@ def enroll_audio(name, audio, make=None):
         warnings.append("Peu de voix détectée : parlez en continu, sans longues pauses.")
     return {"name": name, "db": db, "frames": frames, "quality": q, "engine": spk.name, "warnings": warnings}
 
+def threshold_path():
+    return os.path.join(os.path.dirname(__file__), "..", "profiles", "threshold.json")
+
+
+def apply_threshold(engine, value):
+    """Enregistre le seuil d'identification (profiles/threshold.json) et l'applique tout de suite."""
+    key = "GMM_ACCEPT_OFFSET" if engine == "gmm" else "SIM_THRESHOLD"
+    path = threshold_path()
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        data = {}
+    data[key] = round(float(value), 3)
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f)
+    setattr(C, key, data[key])
+    return key, data[key]
 
 def quick_identify(audio, make=None):
     """Test rapide : scores de l'audio contre chaque profil et décision finale."""
@@ -126,7 +145,7 @@ def quick_identify(audio, make=None):
     best = max(scores, key=scores.get)
     who = "Inconnu" if noise or scores[best] < spk.default_threshold else best
     return {"scores": scores, "who": who, "noise": noise, "threshold": spk.default_threshold,
-            "db": to_db(audio)}
+            "db": to_db(audio), "engine": spk.name}
 
 
 # ------------------------------------------------------------------ enregistrement
