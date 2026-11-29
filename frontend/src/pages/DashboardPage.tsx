@@ -311,7 +311,7 @@ export const DashboardPage: React.FC = () => {
                 stats={stats}
                 colorIndex={index}
                 lastPhrase={lastPhrases[name]}
-                liveText={live && live.who === name ? live.text : undefined}
+                liveText={live && (live.who === name || (!live.who && name === activeSpeaker)) ? live.text : undefined}
                 isActive={name === activeSpeaker && isRunning}
               />
             );
