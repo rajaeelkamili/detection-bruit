@@ -102,3 +102,20 @@ GEMINI_MODEL = "gemini-flash-latest"      # palier gratuit de Google AI Studio (
 LIVE_CAPTIONS = os.environ.get("LIVE_CAPTIONS", "0") == "1"   # activer par PC : $env:LIVE_CAPTIONS = "1"
 LIVE_EVERY_S = 1.5           # un nouveau texte provisoire toutes les 1,5 s environ
 LIVE_MIN_S = 1.0             # pas de texte provisoire avant 1 s de parole
+
+# --- Seuils réglés depuis l'interface (onglet « Voix de l'équipe ») ---------------
+def _load_threshold_overrides(path=None):
+    """profiles/threshold.json (écrit par l'interface) l'emporte sur les valeurs ci-dessus."""
+    import json
+    p = path or os.path.join(os.path.dirname(__file__), "..", "profiles", "threshold.json")
+    try:
+        with open(p, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return
+    for key in ("GMM_ACCEPT_OFFSET", "SIM_THRESHOLD"):
+        if key in data:
+            globals()[key] = float(data[key])
+
+
+_load_threshold_overrides()

@@ -14,3 +14,7 @@ dist/
 .agents/
 
 models/
+
+profiles/threshold.json
+
+profiles_sauvegarde/
