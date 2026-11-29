@@ -119,9 +119,16 @@ def atmosphere(history):
     else:
         balance = 0.0
     engagement = round(pct * balance, 1)
+    # interruptions approximatives : phrases dont le début est à moins de 1 s de la fin de la précédente
+    iv = 0
+    prev_t = None
+    for h in history:
+        if prev_t is not None and (h["t"] - prev_t) < 1.0:
+            iv += 1
+        prev_t = h["t"] + h.get("dur", 0.0)
     return {"label": label, "info_pct": pct, "bav_pct": 100 * bav / n,
             "cris": sum(h["type"] == "cri" for h in history), "pic_db": max(h["dB"] for h in history),
-            "engagement": engagement}
+            "engagement": engagement, "interruptions": iv}
 
 
 def analyze(history):

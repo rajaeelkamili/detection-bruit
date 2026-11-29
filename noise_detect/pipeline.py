@@ -233,3 +233,70 @@ def run_demo(tracker, stop_event):
         text, label = random.choice(DEMO_LINES)
         tracker.add(who, random.uniform(40, 95), label, text, "demo", dur=random.uniform(2.0, 5.0))
         time.sleep(0.5)
+
+
+def run_demo_audio(tracker, stop_event, path):
+    """Analyse un fichier audio (WAV/FLAC, 16 kHz) comme s'il venait du micro."""
+    import os
+    import soundfile as sf
+    tracker.status = "Chargement des modèles..."
+    spk, asr = _load_models()
+    ready = f"Analyse audio · voix : {spk.name} · Whisper {asr.model_name}"
+    tracker.status = ready
+    if stop_event.is_set():
+        return
+    try:
+        data, sr = sf.read(path, dtype="float32")
+    except Exception as e:
+        tracker.status = f"ERREUR lecture fichier : {e}"
+        return
+    if data.ndim > 1:
+        data = data.mean(axis=1)
+    if sr != C.SAMPLE_RATE:
+        tracker.status = f"ERREUR : fréquence {sr} Hz (attendu {C.SAMPLE_RATE})"
+        return
+    tracker.dropped = 0
+    audio_q = queue.Queue()
+    seg_q = queue.Queue(maxsize=C.QUEUE_MAX)
+    def worker():
+        while not stop_event.is_set():
+            try:
+                seg = seg_q.get(timeout=0.5)
+            except queue.Empty:
+                continue
+            tracker.processing = True
+            t0 = time.time()
+            try:
+                process_segment(seg, tracker, spk, asr)
+                tracker.status = ready
+            except Exception as e:
+                tracker.status = f"ERREUR (segment ignoré) : {type(e).__name__} : {e}"
+            finally:
+                tracker.processing = False
+                tracker.last_proc_s = time.time() - t0
+                tracker.live = None
+    threading.Thread(target=worker, daemon=True).start()
+    segmenter = Segmenter()
+    blocksize = C.BLOCK
+    idx = 0
+    n = len(data)
+    while idx < n and not stop_event.is_set():
+        chunk = data[idx:idx + blocksize]
+        idx += blocksize
+        if len(chunk) < blocksize:
+            chunk = np.pad(chunk, (0, blocksize - len(chunk)))
+        done, tracker.speaking = segmenter.push(chunk)
+        tracker.pending = seg_q.qsize()
+        if done is not None:
+            try:
+                seg_q.put_nowait(done)
+            except queue.Full:
+                try:
+                    seg_q.get_nowait()
+                except queue.Empty:
+                    pass
+                seg_q.put_nowait(done)
+                tracker.dropped += 1
+        time.sleep(blocksize / C.SAMPLE_RATE * 0.5)
+    time.sleep(2.0)
+    tracker.status = "Terminé"
