@@ -292,6 +292,12 @@ export const DashboardPage: React.FC = () => {
             Parole en cours : {live.text} …
           </p>
         )}
+        {speakerNames.every((n) => (speakers[n]?.n_utterances ?? 0) === 0) && (
+          <div style={{ gridColumn: "1 / -1", textAlign: "center", padding: "2rem", color: "var(--text-muted)" }}>
+            <p style={{ fontSize: "1.1rem", marginBottom: "0.5rem" }}>Aucune donnée pour le moment</p>
+            <p style={{ fontSize: "0.9rem" }}>Démarrez l'écoute et parlez : les cartes se rempliront ici.</p>
+          </div>
+        )}
         <div className={styles.speakersGrid}>
           {speakerNames.map((name, index) => {
             const stats = speakers[name] || {
