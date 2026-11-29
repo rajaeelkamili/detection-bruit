@@ -54,6 +54,13 @@ st.sidebar.caption("Réglages actuels")
 st.sidebar.caption(f"Silence sous {C.SILENCE_DB:.0f} dB · modèle {C.WHISPER_MODEL} · "
                    f"voix : {C.SPEAKER_BACKEND} · langues {', '.join(C.LANGUAGES)}")
 
+with st.sidebar.expander("🎚️ Étalonnage du micro", expanded=False):
+    co = st.number_input("Offset dB (CALIB_OFFSET_DB)", value=float(C.CALIB_OFFSET_DB), step=1.0, format="%.1f")
+    sd = st.number_input("Seuil de silence (SILENCE_DB)", value=float(C.SILENCE_DB), step=1.0, format="%.1f")
+    if st.button("💾 Appliquer l'étalonnage", use_container_width=True):
+        voices.apply_calibration(co, sd)
+        st.success("Étalonnage enregistré dans profiles/calibration.json.")
+
 
 # ------------------------------------------------------------------ onglet « Direct »
 def _fmt_duree(secondes: float) -> str:
@@ -93,6 +100,18 @@ def board():
     live = getattr(t, "live", None)
     if live and time.time() - live["t"] > 6:                 # texte provisoire périmé
         live = None
+    # --- notifications ---
+    try:
+        loud = [n for n, s in snap.items() if n != "Inconnu" and s["db"] >= 100]
+        if loud:
+            st.warning("⚠️ Niveau élevé (≥ 100 dB) : " + ", ".join(loud))
+        total_n = sum(s["n"] for s in snap.values() if s["n"] > 0)
+        if total_n >= 5:
+            dom = max(((n, s["n"]) for n, s in snap.items() if n != "Inconnu"), key=lambda x: x[1], default=None)
+            if dom and dom[1] / total_n > 0.6:
+                st.info(f"📊 « {dom[0]} » domine la parole ({dom[1]}/{total_n} phrases).")
+    except Exception:
+        pass
     st.markdown(board_html(snap, log, status, getattr(t, "dropped", 0), ss.get("prev"),
                            big=ss.get("big", False), labels=labels, activity=activity,
                            latency=getattr(t, "last_proc_s", None),
@@ -140,12 +159,30 @@ def board():
             st.markdown(log_table(log), unsafe_allow_html=True)
         # bouton téléchargement CSV (encodage utf-8-sig pour Excel)
         csv_bytes = ss.tracker.to_csv()
+        anon = st.checkbox("Anonymiser les noms à l'export (Locuteur A, B, …)", key="anon_export")
+        if anon:
+            import io
+            import pandas as pd
+            df = pd.read_csv(io.BytesIO(csv_bytes))
+            mapping = {n: f"Locuteur {chr(65 + i)}" for i, n in enumerate(sorted({r["personne"] for r in ss.tracker.history_copy() if r["personne"] != "Inconnu"}))}
+            df["personne"] = df["personne"].map(lambda x: mapping.get(x, x))
+            csv_bytes = df.to_csv(index=False).encode("utf-8-sig")
         st.download_button(
             label="⬇️ Télécharger le rapport (CSV)",
             data=csv_bytes,
             file_name="rapport_seance.csv",
             mime="text/csv",
         )
+        if st.button("💾 Sauvegarder la séance sur le PC", key="save_session"):
+            import json, os, time as _t
+            d = os.path.join(os.path.dirname(__file__), "sessions")
+            os.makedirs(d, exist_ok=True)
+            stamp = _t.strftime("%Y%m%d_%H%M%S")
+            with open(os.path.join(d, f"seance_{stamp}.json"), "w", encoding="utf-8") as f:
+                json.dump(ss.tracker.history_copy(), f, ensure_ascii=False, indent=2)
+            with open(os.path.join(d, f"seance_{stamp}.csv"), "wb") as f:
+                f.write(csv_bytes)
+            st.success(f"Séance sauvegardée dans sessions/seance_{stamp}.*")
 
 
 # ------------------------------------------------------------------ onglet « Voix de l'équipe »

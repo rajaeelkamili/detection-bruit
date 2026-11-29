@@ -119,3 +119,20 @@ def _load_threshold_overrides(path=None):
 
 
 _load_threshold_overrides()
+
+# --- Étalonnage réglé depuis l'interface (onglet « Direct ») -----------------------
+def _load_calibration_overrides(path=None):
+    """profiles/calibration.json (écrit par l'interface) l'emporte sur les valeurs ci-dessus."""
+    import json
+    p = path or os.path.join(os.path.dirname(__file__), "..", "profiles", "calibration.json")
+    try:
+        with open(p, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return
+    for key in ("CALIB_OFFSET_DB", "SILENCE_DB"):
+        if key in data:
+            globals()[key] = float(data[key])
+
+
+_load_calibration_overrides()
