@@ -1,10 +1,10 @@
-import React, { useState } from "react";
+import React, { Suspense, useState } from "react";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { Header } from "./components/layout/Header";
 import { Sidebar } from "./components/layout/Sidebar";
-import { DashboardPage } from "./pages/DashboardPage";
-import { VoicesPage } from "./pages/VoicesPage";
-import { InsightsPage } from "./pages/InsightsPage";
+const DashboardPage = React.lazy(() => import("./pages/DashboardPage").then((m) => ({ default: m.DashboardPage })));
+const VoicesPage = React.lazy(() => import("./pages/VoicesPage").then((m) => ({ default: m.VoicesPage })));
+const InsightsPage = React.lazy(() => import("./pages/InsightsPage").then((m) => ({ default: m.InsightsPage })));
 import { useWebSocket } from "./hooks/useWebSocket";
 import { X } from "lucide-react";
 import styles from "./App.module.css";
@@ -47,11 +47,13 @@ const MainLayout: React.FC = () => {
             </div>
           )}
 
-          <Routes>
-            <Route path="/" element={<DashboardPage />} />
-            <Route path="/voix" element={<VoicesPage />} />
-            <Route path="/ia" element={<InsightsPage />} />
-          </Routes>
+          <Suspense fallback={<div style={{ padding: "2rem", textAlign: "center" }}>Chargement…</div>}>
+            <Routes>
+              <Route path="/" element={<DashboardPage />} />
+              <Route path="/voix" element={<VoicesPage />} />
+              <Route path="/ia" element={<InsightsPage />} />
+            </Routes>
+          </Suspense>
         </main>
       </div>
     </div>

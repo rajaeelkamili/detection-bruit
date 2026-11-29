@@ -553,7 +553,8 @@ def insights_html(d):
             f'<small>{d["n"]} phrases analysées</small></div>'
             f'<div style="text-align:right"><div class="aw">{_esc(a["label"])}</div>'
             f'<small>{a["info_pct"]:.0f} % information · {a["bav_pct"]:.0f} % bavardage · pic {a["pic_db"]:.0f} dB'
-            f'{" · " + str(a["cris"]) + " cri(s)" if a["cris"] else ""}</small></div></div>')
+            f'{" · " + str(a["cris"]) + " cri(s)" if a["cris"] else ""}'
+f'{" · engagement " + format(a.get("engagement", 0), ".0f") if a.get("engagement") else ""}</small></div></div>')
     kws = d["keywords"]
     top = max((w["score"] for w in kws), default=1) or 1
     chips = "".join(f'<span class="kw" style="font-size:{0.85 + 0.9 * w["score"] / top:.2f}rem">{_esc(w["mot"])}</span>'

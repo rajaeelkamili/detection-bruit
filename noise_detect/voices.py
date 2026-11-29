@@ -111,10 +111,47 @@ def enroll_audio(name, audio, make=None):
     q = quality(frames)
     if frames is not None and frames < 600:
         warnings.append("Peu de voix détectée : parlez en continu, sans longues pauses.")
+    # SNR approximatif : écart entre le niveau global et le plancher de bruit
+    try:
+        import numpy as np
+        w = np.asarray(audio, dtype=np.float32)
+        rms = float(np.sqrt(np.mean(w ** 2))) if w.size else 0.0
+        floor = float(np.percentile(np.abs(w), 10)) if w.size else 0.0
+        if floor > 0 and rms / max(floor, 1e-9) < 3.0:
+            warnings.append("Bruit de fond élevé : enregistrez dans un endroit plus calme.")
+    except Exception:
+        pass
+    # similarité avec les autres profils déjà enregistrés
+    try:
+        scores = spk.scores(audio)
+        others = {n: s for n, s in scores.items() if n != name}
+        if others:
+            best_other = max(others, key=others.get)
+            if others[best_other] >= 0.85:
+                warnings.append(f"Voix très proche de « {best_other} » : vérifiez l'enrôlement.")
+    except Exception:
+        pass
     return {"name": name, "db": db, "frames": frames, "quality": q, "engine": spk.name, "warnings": warnings}
 
 def threshold_path():
     return os.path.join(os.path.dirname(__file__), "..", "profiles", "threshold.json")
+
+
+def calibration_path():
+    return os.path.join(os.path.dirname(__file__), "..", "profiles", "calibration.json")
+
+
+def apply_calibration(calib_offset, silence_db):
+    """Enregistre l'étalonnage (profiles/calibration.json) et l'applique tout de suite."""
+    path = calibration_path()
+    data = {"CALIB_OFFSET_DB": round(float(calib_offset), 2),
+            "SILENCE_DB": round(float(silence_db), 2)}
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f)
+    C.CALIB_OFFSET_DB = data["CALIB_OFFSET_DB"]
+    C.SILENCE_DB = data["SILENCE_DB"]
+    return data
 
 
 def apply_threshold(engine, value):

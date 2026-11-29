@@ -99,13 +99,29 @@ def contributions(history):
 def atmosphere(history):
     n = len(history)
     if n < 5:
-        return {"label": "Pas encore assez de données", "info_pct": 0, "bav_pct": 0, "cris": 0, "pic_db": 0}
+        return {"label": "Pas encore assez de données", "info_pct": 0, "bav_pct": 0, "cris": 0, "pic_db": 0,
+                "engagement": 0}
     info = sum(h["type"] == "information" for h in history)
     bav = sum(h["type"] == "bavardage" for h in history)
     pct = 100 * info / n
     label = ("📘 Séance studieuse" if pct >= 70 else "⚖️ Séance mixte" if pct >= 40 else "💬 Séance très bavarde")
+    # engagement : info * équilibre de parole (1 - gini des secondes par personne)
+    secs = defaultdict(float)
+    for h in history:
+        secs[h["personne"]] += h.get("dur", 0.0)
+    vals = [v for v in secs.values() if v > 0]
+    if vals:
+        vals_sorted = sorted(vals)
+        n_p = len(vals_sorted)
+        cum = sum((i + 1) * v for i, v in enumerate(vals_sorted))
+        gini = (2 * cum) / (n_p * sum(vals_sorted)) - (n_p + 1) / n_p
+        balance = max(0.0, 1.0 - gini)
+    else:
+        balance = 0.0
+    engagement = round(pct * balance, 1)
     return {"label": label, "info_pct": pct, "bav_pct": 100 * bav / n,
-            "cris": sum(h["type"] == "cri" for h in history), "pic_db": max(h["dB"] for h in history)}
+            "cris": sum(h["type"] == "cri" for h in history), "pic_db": max(h["dB"] for h in history),
+            "engagement": engagement}
 
 
 def analyze(history):
