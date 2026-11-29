@@ -445,7 +445,7 @@ def _hero(running, status, big=False, activity=None, latency=None, timing=None, 
 def board_html(snap, log, status="En cours", dropped=0, prev=None, big=False, labels=None,
                activity=None, latency=None, timing=None, live=None):
     prev = prev or {}
-    active = live["who"] if live else (log[0]["personne"] if log else None)
+    active = (live.get("who", "") if live and live.get("who") else (log[0]["personne"] if log else None))
     room_db = log[0]["dB"] if log else 0.0
     running = str(status).startswith(("Écoute", "Démo", "En cours"))
     k = _kpi_values(snap, log, labels)
@@ -470,7 +470,7 @@ def board_html(snap, log, status="En cours", dropped=0, prev=None, big=False, la
     err = (f'<div class="err"><b>Problème :</b> {_esc(status)}</div>' if str(status).startswith("ERREUR") else "")
     said = _last_texts(log)
     cards = "".join(_card(n, i, s, n == active, said.get(n, ""), prev.get(n, {}),
-                          live["text"] if live and live["who"] == n else None)
+                          live["text"] if live and (live.get("who", "").strip() or (log[0]["personne"] if log else "")) == n.strip() else None)
                     for i, (n, s) in enumerate(snap.items()) if n != "Inconnu" or s["n"] > 0)
     body = (f'{err}{alert}{_hero(running, status, activity=activity, latency=latency, timing=timing, live=live)}{kpis}{panel}{_awards(snap)}'
             f'<div class="grid">{cards}</div>{_timeline(snap, log)}')
