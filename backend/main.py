@@ -6,8 +6,12 @@ Pour lancer en développement :
 from __future__ import annotations
 
 import asyncio
+import logging
 import os
 import sys
+
+logging.basicConfig(level=os.environ.get("SOUNDSCOPE_LOG_LEVEL", "INFO"),
+                    format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -55,6 +59,7 @@ app = FastAPI(
 # NOTE IMPORTANTE : getUserMedia exige un contexte sécurisé (HTTPS) en dehors de localhost.
 # Permet tous les ports locaux en dev (5173, 5174, etc.) via regex et supporte SOUNDSCOPE_CORS_ORIGIN.
 cors_origins = [settings.CORS_ORIGIN] if settings.CORS_ORIGIN else []
+cors_origins = list(dict.fromkeys(cors_origins + settings.CORS_ORIGINS))
 
 app.add_middleware(
     CORSMiddleware,
@@ -64,6 +69,21 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Authentification légère optionnelle (variable SOUNDSCOPE_API_TOKEN)
+if settings.API_TOKEN:
+    from starlette.middleware.base import BaseHTTPMiddleware
+    from starlette.responses import JSONResponse
+
+    class _TokenMiddleware(BaseHTTPMiddleware):
+        async def dispatch(self, request, call_next):
+            if request.url.path == "/" or request.url.path.startswith("/docs") or request.url.path.startswith("/openapi"):
+                return await call_next(request)
+            if request.headers.get("x-api-token") != settings.API_TOKEN:
+                return JSONResponse({"detail": "token invalide"}, status_code=401)
+            return await call_next(request)
+
+    app.add_middleware(_TokenMiddleware)
 
 # Enregistrement des routeurs
 app.include_router(audio_ws.router)

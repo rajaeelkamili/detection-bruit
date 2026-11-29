@@ -44,6 +44,8 @@ class Settings:
 
     # --- Réseau ---
     CORS_ORIGIN: str = os.environ.get("SOUNDSCOPE_CORS_ORIGIN", "http://localhost:5173")
+    CORS_ORIGINS: list[str] = [o.strip() for o in os.environ.get("SOUNDSCOPE_CORS_ORIGINS", "").split(",") if o.strip()]
+    API_TOKEN: str | None = os.environ.get("SOUNDSCOPE_API_TOKEN") or None
     HOST: str = os.environ.get("SOUNDSCOPE_HOST", "0.0.0.0")
     PORT: int = int(os.environ.get("SOUNDSCOPE_PORT", "8000"))
 

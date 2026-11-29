@@ -31,8 +31,9 @@ st.sidebar.markdown(f"## 🎙️ {C.APP_NAME}")
 mode = st.sidebar.radio("Source", ["Démo (simulation)", "Micro"])
 st.sidebar.toggle("Mode présentation (plein écran)", key="big")
 st.sidebar.toggle("☀️ Mode clair", key="light")
+st.sidebar.checkbox("✅ Accord des personnes pour analyser leur voix", value=True, key="consent")
 c1, c2 = st.sidebar.columns(2)
-if c1.button("▶ Démarrer", use_container_width=True):
+if c1.button("▶ Démarrer", use_container_width=True, disabled=not ss.get("consent", True)):
     if "stop" in ss:
         ss.stop.set()
     ss.tracker, ss.stop = Tracker(C.SPEAKERS), threading.Event()
@@ -87,6 +88,11 @@ def board():
             'pour analyser qui parle et ce qui se dit.</p></div>',
             unsafe_allow_html=True
         )
+        with st.expander("🚀 Premiers pas", expanded=True):
+            st.markdown("1. Enregistrez les voix dans l'onglet « Voix de l'équipe ».\n"
+                        "2. Étalez le micro dans « 🎚️ Étalonnage ».\n"
+                        "3. Démarrez en mode Démo pour tester sans micro.\n"
+                        "4. Exportez le rapport CSV à la fin de la séance.")
         return
     ss.tracker.topic_text = ss.get("topic", "")
     ss.tracker.use_lexicon = ss.get("lex", C.USE_LEXICON)
