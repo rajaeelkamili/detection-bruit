@@ -12,7 +12,7 @@ import {
 import { Link } from "react-router-dom";
 import { useSessionStore } from "../stores/sessionStore";
 import { SessionControls } from "../components/dashboard/SessionControls";
-import { SoundOrb } from "../components/dashboard/SoundOrb";
+const SoundOrb = React.lazy(() => import("../components/dashboard/SoundOrb").then((m) => ({ default: m.SoundOrb })));
 import { DbChart } from "../components/dashboard/DbChart";
 import { MirroredWave } from "../components/dashboard/MirroredWave";
 import { SpeechTreemap } from "../components/dashboard/SpeechTreemap";
@@ -210,7 +210,7 @@ export const DashboardPage: React.FC = () => {
 
           {/* Zone de l'orbe : hauteur fixe ~260 px, centrée, overflow visible */}
           <div className={styles.orbSection}>
-            <SoundOrb db={isRunning ? liveDb : 0} isRunning={isRunning} />
+            <React.Suspense fallback={<div style={{height:260}} />}><SoundOrb db={isRunning ? liveDb : 0} isRunning={isRunning} /></React.Suspense>
           </div>
 
           {/* Pastille d'état SOUS l'orbe (jamais dessus) */}
