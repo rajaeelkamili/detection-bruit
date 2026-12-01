@@ -6,92 +6,17 @@ Lancer : python test_identification.py            (5 essais de 4 s par personne)
          python test_identification.py --n 8 --duree 3
          python test_identification.py --qui Rajae  (si une seule personne est présente)
 Résultat : matrice de confusion, taux de réussite, seuil conseillé,
-et resultats_identification.csv."""
+et resultats_identification.csv.
+
+Les métriques viennent de ``noise_detect.evaluation`` : l'interface Streamlit
+et ce script calculent donc exactement la même chose.
+"""
 import argparse
 import csv
 
 from noise_detect import config as C
-
-PHRASES = [
-    "Aujourd'hui nous testons notre projet de détection de bruit.",
-    "Le professeur nous a demandé de présenter une démonstration.",
-    "كيداير؟ لاباس عليك؟ شنو كدير دابا؟",
-    "Je parle normalement, à ma distance habituelle du micro.",
-    "غادي نكملو هاد المشروع قبل نهار واحد وعشرين",
-    "Hier, j'ai travaillé sur le tableau de bord toute la soirée.",
-    "On répète encore une fois pour être sûr du résultat.",
-    "هذا مشروع جميل ونتمنى أن ينجح في العرض",
-]
-UNKNOWN = "Inconnu"
-
-
-# ------------------------------------------------------------ analyse (testable)
-def predict(scores, thr):
-    best = max(scores, key=scores.get)
-    return best if scores[best] >= thr else UNKNOWN
-
-
-def decision(trial, thr):
-    """Comme le pipeline : un son jugé « bruit » par l'analyse acoustique n'est pas identifié."""
-    return trial.get("forced") or predict(trial["scores"], thr)
-
-
-def confusion(trials, names, thr):
-    labels = list(names) + [UNKNOWN]
-    m = {t: {p: 0 for p in labels} for t in labels}
-    for tr in trials:
-        m[tr["true"]][decision(tr, thr)] += 1
-    return m
-
-
-def accuracy_by_label(trials, thr):
-    out = {}
-    for tr in trials:
-        ok, tot = out.get(tr["true"], (0, 0))
-        out[tr["true"]] = (ok + (decision(tr, thr) == tr["true"]), tot + 1)
-    return out
-
-def ranking_accuracy(trials):
-    """Par personne : combien de fois le bon profil est le plus proche, quel que soit le seuil.
-    Sépare la qualité des profils (classement) du réglage du seuil (acceptation)."""
-    out = {}
-    for t in trials:
-        if t["true"] == UNKNOWN or t.get("forced"):
-            continue
-        ok, tot = out.get(t["true"], (0, 0))
-        vals = list(t["scores"].values())
-        best = max(t["scores"], key=t["scores"].get)
-        hit = best == t["true"] and len(set(vals)) > 1
-        out[t["true"]] = (ok + hit, tot + 1)
-    return out
-
-def best_threshold(trials):
-    """Seuil qui sépare le mieux : scores du bon profil (cibles) contre scores des autres
-    profils et des voix inconnues (imposteurs). Retourne (seuil, refus_à_tort, accepté_à_tort)."""
-    trials = [t for t in trials if not t.get("forced")]          # les bruits n'arrivent jamais à l'identification
-    target = [t["scores"][t["true"]] for t in trials if t["true"] in t["scores"]]
-    impostor = [s for t in trials for n, s in t["scores"].items() if n != t["true"]]
-    vals = sorted(set(target + impostor))
-    if not target or not impostor:
-        return None
-    points = [vals[0] - 0.01] + [(a + b) / 2 for a, b in zip(vals, vals[1:])] + [vals[-1] + 0.01]
-    good = [sum(x >= p for x in target) + sum(y < p for y in impostor) for p in points]
-    top = [p for p, g in zip(points, good) if g == max(good)]
-    thr = top[len(top) // 2]                              # milieu du plateau
-    frr = sum(x < thr for x in target) / len(target)
-    far = sum(y >= thr for y in impostor) / len(impostor)
-    return thr, frr, far
-
-
-def margins(trials, thr):
-    """Écart moyen entre le meilleur score et le deuxième, sur les essais réussis."""
-    gaps = []
-    for t in trials:
-        if t["true"] != UNKNOWN and decision(t, thr) == t["true"]:
-            s = sorted(t["scores"].values(), reverse=True)
-            if len(s) > 1:
-                gaps.append(s[0] - s[1])
-    return sum(gaps) / len(gaps) if gaps else None
+from noise_detect.evaluation import (PHRASES, UNKNOWN, accuracy_by_label, best_threshold,
+                                     confusion, decision, margins, predict, ranking_accuracy)
 
 
 # ------------------------------------------------------------ enregistrement
