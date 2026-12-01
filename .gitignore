@@ -23,3 +23,4 @@ profiles_sauvegarde/
 # Environnements et séances enregistrées (données personnelles)
 test-venv/
 sessions/
+evaluations/

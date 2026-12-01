@@ -109,6 +109,24 @@ Les profils sont des données personnelles : gardez le dépôt privé.
 Le seuil d'identification réglé depuis l'onglet « Voix de l'équipe » est enregistré dans
 `profiles/threshold.json`. Ce fichier n'est pas dans Git : après un réglage sur le PC de la démo,
 copiez-le dans `profils_equipe/` (ou sur chaque PC) pour que tout le monde profite du même seuil.
+
+### Évaluer l'identification à quatre
+
+L'onglet **📊 Évaluation** mesure la capacité du système à reconnaître et distinguer les voix,
+condition par condition (distance, voix basse, langues, phrases courtes, chevauchement, inconnus).
+Il calcule l'exactitude, l'EER, le FRR, le FAR, la marge entre le 1er et le 2e profil, la matrice
+de confusion, et propose un seuil à appliquer.
+
+1. Enregistrez les quatre voix le même jour, sur le PC de la démo, à 50 cm du micro.
+2. Lancez C1 (référence), puis C2, C5 et C8. Ajoutez C3, C4, C6 et C7 si le temps le permet.
+3. Appliquez le seuil conseillé, puis refaites C1 pour vérifier.
+4. Enregistrez l'évaluation : elle sert de preuve et de comparaison entre séances (dossier
+   `evaluations/`, ignoré par Git).
+5. Le mode aveugle cache le résultat ; les trois autres pronostiquent avant la révélation
+   (tableau machine vs humain).
+
+Objectifs indicatifs : ≥ 90 % en C1, ≥ 75 % en C2/C5, rejet des inconnus ≥ 80 %, marge > 0,10.
+
 ## 4. Lancer le projet
 
 ### Interface Streamlit

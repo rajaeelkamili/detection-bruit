@@ -239,6 +239,50 @@ table.log th, table.log td {text-align:left; padding:6px 10px; border-bottom:1px
 .tmblk::after {content:""; position:absolute; inset:0; pointer-events:none;
                background:linear-gradient(180deg,rgba(255,255,255,.16),transparent 60%);}
 @media (max-width:640px) {.tm {flex-direction:column;} .tmblk {min-height:74px;}}
+
+/* --- Onglet Évaluation de l'identification --- */
+.evalhero {display:flex; align-items:center; justify-content:space-between; gap:20px; flex-wrap:wrap;
+           padding:22px 26px; border-radius:26px; margin:6px 0 16px;
+           border:1px solid rgba(var(--w),.12);
+           background:linear-gradient(120deg, rgba(124,92,255,.30), rgba(25,183,166,.18), rgba(255,122,89,.14));}
+.evalhero h2 {margin:2px 0 4px; font-size:1.7rem; font-weight:900; letter-spacing:-.4px;}
+.evalhero p {margin:0; opacity:.72; font-size:.86rem;}
+.evaltag {font-size:.68rem; font-weight:800; letter-spacing:.16em; color:#9fe9dc; text-transform:uppercase;}
+.evalgauge {width:118px; height:118px; border-radius:50%; flex:none; position:relative;
+            background:conic-gradient(var(--ec) calc(var(--p)*1%), rgba(var(--w),.10) 0);
+            display:grid; place-items:center; box-shadow:0 0 40px rgba(46,229,157,.12);}
+.evalgauge::before {content:""; position:absolute; inset:11px; border-radius:50%; background:#0b0e17;}
+.evalgauge b {position:relative; font-size:1.45rem; font-weight:900; font-variant-numeric:tabular-nums;}
+.evalgauge small {position:relative; display:block; text-align:center; font-size:.62rem; opacity:.6; letter-spacing:.08em;}
+.evalkpis {display:grid; grid-template-columns:repeat(auto-fit,minmax(125px,1fr)); gap:10px; margin-bottom:16px;}
+.evalkpi {padding:14px 16px; border-radius:18px; border:1px solid rgba(var(--w),.10); background:rgba(var(--w),.045);}
+.evalkpi span {display:block; font-size:.7rem; letter-spacing:.06em; text-transform:uppercase; opacity:.6;}
+.evalkpi b {display:block; font-size:1.55rem; font-weight:900; line-height:1.15; font-variant-numeric:tabular-nums;}
+.evalkpi small {display:block; font-size:.7rem; opacity:.55;}
+.evalspk {padding:18px 20px; border-radius:20px; border:1px solid rgba(var(--w),.10); background:rgba(var(--w),.04); margin-bottom:16px;}
+.evalrow {display:grid; grid-template-columns:34px 110px 1fr 58px minmax(120px,auto); align-items:center; gap:12px; padding:7px 0;}
+.evalav {width:34px; height:34px; border-radius:12px; display:grid; place-items:center; font-weight:900; color:#fff;
+          background:linear-gradient(135deg,var(--pc),rgba(255,255,255,.18)); box-shadow:0 4px 14px rgba(0,0,0,.18);}
+.evalbar {height:9px; border-radius:6px; background:rgba(var(--w),.08); overflow:hidden;}
+.evalbar i {display:block; height:100%; border-radius:6px; transition:width .6s ease;}
+.evalnum {font-weight:800; font-variant-numeric:tabular-nums; text-align:right;}
+.evalrow small {font-size:.72rem; opacity:.6;}
+.evalconds {display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:16px;}
+.evalcond {padding:14px 16px; border-radius:18px; border:1px solid rgba(var(--w),.10); background:rgba(var(--w),.045);
+           position:relative; overflow:hidden;}
+.evalcond::before {content:""; position:absolute; inset:0 auto 0 0; width:4px; background:var(--cc);}
+.evalcond .evalcode {font-size:.66rem; font-weight:800; letter-spacing:.12em; opacity:.55;}
+.evalcond b {display:block; font-size:.86rem; margin:2px 0 6px;}
+.evalcond .evalpct {font-size:1.5rem; font-weight:900; color:var(--cc); line-height:1;}
+.evalcond small {display:block; font-size:.68rem; opacity:.55; margin-top:4px;}
+.evalcond.good {--cc:#2ee59d;} .evalcond.mid {--cc:#f0a020;} .evalcond.bad {--cc:#ef5b5b;} .evalcond.na {--cc:#8a8f98;}
+table.confmat {width:100%; border-collapse:separate; border-spacing:4px; font-size:.78rem;}
+table.confmat th {font-weight:700; opacity:.7; padding:4px 6px; text-align:center;}
+table.confmat th.rowh {text-align:right;}
+table.confmat td {padding:8px 6px; border-radius:8px; text-align:center; font-weight:800;
+                  font-variant-numeric:tabular-nums; background:rgba(var(--w),.05);}
+.evalnote {font-size:.78rem; opacity:.62; margin:6px 0 14px; line-height:1.5;}
+@media (max-width:900px) {.evalrow {grid-template-columns:30px 84px 1fr 48px;} .evalrow small {display:none;}}
 """
 
 # Mode clair : on change la couleur de base (--w) et on corrige les éléments Streamlit natifs.
@@ -271,6 +315,7 @@ LIGHT_CSS = """
 [data-testid="stDownloadButton"] button {background:linear-gradient(135deg,rgba(91,63,209,.12),rgba(15,143,130,.10)) !important; border:1px solid rgba(91,63,209,.25) !important; color:#1b2033 !important;}
 .stTabs [aria-selected="true"] {background:linear-gradient(135deg,rgba(91,63,209,.15),rgba(15,143,130,.12)) !important; box-shadow:0 2px 8px rgba(91,63,209,.12);}
 .empty-state {background:rgba(20,26,48,.03); border-color:rgba(20,26,48,.15);}
+.evalgauge::before {background:#f4f6fb;}
 """
 
 # Zones acoustiques partagées avec l'interface React : mêmes seuils, mêmes mots.
@@ -660,3 +705,157 @@ f'{" · " + str(a.get("interruptions", 0)) + " interruption(s)" if a.get("interr
     treemap = f'<div class="tm">{blocks}</div>' if blocks else ""
     people = f'<div class="tl"><h4>🗣️ Temps de parole et mots de chacun</h4>{treemap}{rows}</div>'
     return f"{head}{words}{summ}{people}"
+
+
+# ------------------------------------------------------------------ onglet « Évaluation »
+def _pct_text(value, digits=0):
+    return "–" if value is None else f"{value * 100:.{digits}f} %"
+
+
+def _acc_class(value):
+    if value is None:
+        return "na"
+    if value >= 0.90:
+        return "good"
+    if value >= 0.75:
+        return "mid"
+    return "bad"
+
+
+_ACC_COLOR = {"good": "#2ee59d", "mid": "#f0a020", "bad": "#ef5b5b", "na": "#8a8f98"}
+
+
+def evaluation_html(summary, by_condition=None, engine="", title="Évaluation de l'identification"):
+    """Tableau de bord de l'évaluation : exactitude, EER, FAR/FRR, conditions, confusion."""
+    from . import evaluation as ev
+
+    if not summary or not summary.get("n"):
+        return ('<div class="empty-state"><div class="empty-icon">📊</div>'
+                "<h3>Aucun essai pour l'instant</h3>"
+                "<p>Choisissez les conditions puis lancez la première évaluation :<br>"
+                "les taux de réussite, l'EER et les confusions apparaîtront ici.</p></div>")
+
+    acc = summary.get("accuracy")
+    cls = _acc_class(acc)
+    color = _ACC_COLOR[cls]
+    engine_txt = f" · moteur {_esc(engine)}" if engine else ""
+    n_gen = summary.get("n_genuine", 0)
+    n_unk = summary.get("n_unknown", 0)
+    gen_word = "vraie voix" if n_gen == 1 else "vraies voix"
+    unk_word = "inconnu" if n_unk == 1 else "inconnus"
+    hero = (
+        '<div class="evalhero">'
+        f'<div><span class="evaltag">Évaluation</span><h2>{_esc(title)}</h2>'
+        f'<p>{summary["n"]} essais · seuil {summary.get("threshold", 0):.2f}{engine_txt} · '
+        f'{n_gen} {gen_word} · {n_unk} {unk_word}</p></div>'
+        f'<div class="evalgauge" style="--p:{100 * (acc or 0):.1f};--ec:{color}">'
+        f'<div><b>{_pct_text(acc)}</b><small>EXACTITUDE</small></div></div></div>'
+    )
+
+    margin = summary.get("margin")
+    margin_txt = f"{margin:.2f}" if margin is not None else "–"
+    eer_thr = summary.get("eer_threshold")
+    eer_thr_txt = f"{eer_thr:.2f}" if eer_thr is not None else "–"
+    kpis = (
+        '<div class="evalkpis">'
+        f'<div class="evalkpi"><span>Réussite</span><b style="color:{color}">{_pct_text(acc)}</b>'
+        f'<small>{summary.get("correct", 0)} / {summary["n"]} essais</small></div>'
+        f'<div class="evalkpi"><span>EER</span><b>{_pct_text(summary.get("eer"))}</b>'
+        f'<small>seuil {eer_thr_txt}</small></div>'
+        f'<div class="evalkpi"><span>Vraies voix refusées</span><b>{_pct_text(summary.get("frr"))}</b>'
+        f'<small>FRR · {summary.get("n_genuine", 0)} essais</small></div>'
+        f'<div class="evalkpi"><span>Inconnus acceptés</span><b>{_pct_text(summary.get("far"))}</b>'
+        f'<small>FAR · {summary.get("n_unknown", 0)} essais</small></div>'
+        f'<div class="evalkpi"><span>Marge 1er / 2e</span><b>{margin_txt}</b>'
+        f'<small>confortable au-dessus de 0,10</small></div></div>'
+    )
+
+    # --- une ligne par personne ---
+    rows = ""
+    per = summary.get("per_speaker") or {}
+    for name, d in per.items():
+        idx = list(C.SPEAKERS).index(name) if name in C.SPEAKERS else -1
+        pc = _color_for(name, idx)[0] if idx >= 0 else GREY[0]
+        a = d.get("accuracy")
+        wrong = d.get("confused_with") or {}
+        rejected = (summary.get("confusion", {}).get(name, {}) or {}).get(ev.UNKNOWN, 0)
+        details = []
+        if wrong:
+            details.append("confondu avec " + ", ".join(f"{k} ({v})" for k, v in wrong.items()))
+        if rejected:
+            details.append(f"refusé {rejected} fois")
+        rank_txt = f"classement {d.get('rank_ok', 0)}/{d.get('rank_n', 0)}"
+        detail_txt = " · ".join(details + [rank_txt]) if d.get("rank_n") else " · ".join(details)
+        rows += (
+            '<div class="evalrow">'
+            f'<span class="evalav" style="--pc:{pc}">{_esc(name[:1].upper())}</span>'
+            f'<b>{_esc(name)}</b>'
+            f'<div class="evalbar"><i style="width:{100 * (a or 0):.0f}%;background:{pc}"></i></div>'
+            f'<span class="evalnum">{d.get("ok", 0)}/{d.get("n", 0)}</span>'
+            f'<small>{_esc(detail_txt)}</small>'
+            '</div>'
+        )
+    unk = summary.get("unknown") or {}
+    if unk.get("n"):
+        wrong = unk.get("confused_with") or {}
+        detail = ("accepté comme " + ", ".join(f"{k} ({v})" for k, v in wrong.items())
+                  if wrong else "toutes les voix étrangères ont été refusées")
+        rows += (
+            '<div class="evalrow">'
+            f'<span class="evalav" style="--pc:{GREY[0]}">?</span>'
+            '<b>Inconnus</b>'
+            f'<div class="evalbar"><i style="width:{100 * (unk.get("accuracy") or 0):.0f}%;background:{GREY[0]}"></i></div>'
+            f'<span class="evalnum">{unk.get("ok", 0)}/{unk.get("n", 0)}</span>'
+            f'<small>{_esc(detail)}</small></div>'
+        )
+    speakers = f'<div class="evalspk">{rows}</div>' if rows else ""
+
+    # --- conditions ---
+    conds = ""
+    for code, s in (by_condition or {}).items():
+        cond = ev.CONDITION_BY_CODE.get(code)
+        label = cond.label if cond else code
+        a = s.get("accuracy")
+        c = _acc_class(a)
+        m = s.get("margin")
+        m_txt = f"{m:.2f}" if m is not None else "–"
+        conds += (
+            f'<div class="evalcond {c}"><span class="evalcode">{_esc(code)}</span>'
+            f'<b>{_esc(label)}</b><div class="evalpct">{_pct_text(a)}</div>'
+            f'<small>{s.get("correct", 0)}/{s.get("n", 0)} · marge {m_txt}</small></div>'
+        )
+    conds_html = f'<div class="evalconds">{conds}</div>' if conds else ""
+
+    # --- matrice de confusion ---
+    names = list(per.keys())
+    labels = names + ([ev.UNKNOWN] if unk.get("n") else [])
+    m = summary.get("confusion") or {}
+    head = "".join(f"<th>{_esc(p)}</th>" for p in labels)
+    body = ""
+    for true in labels:
+        row = m.get(true, {})
+        row_total = max(sum(row.values()), 1)
+        cells = ""
+        for pred in labels:
+            v = row.get(pred, 0)
+            if not v:
+                cells += "<td></td>"
+                continue
+            alpha = 0.12 + 0.60 * v / row_total
+            if pred == true:
+                bg = f"rgba(46,229,157,{alpha:.2f})"
+            elif pred == ev.UNKNOWN:
+                bg = f"rgba(138,143,152,{alpha:.2f})"
+            else:
+                bg = f"rgba(239,91,91,{alpha:.2f})"
+            cells += f'<td style="background:{bg}">{v}</td>'
+        body += f'<tr><th class="rowh">{_esc(true)}</th>{cells}</tr>'
+    matrix = (f'<div class="tl"><h4>🔀 Matrice de confusion</h4>'
+              f'<table class="confmat"><thead><tr><th class="rowh">vrai \\ reconnu</th>{head}</tr></thead>'
+              f'<tbody>{body}</tbody></table></div>') if body else ""
+
+    note = (f'<div class="evalnote">EER estimé sur les scores des vraies voix contre tous les autres profils. '
+            f'FRR = vraies voix classées « Inconnu » ; FAR = voix inconnues acceptées comme une personne. '
+            f'Un essai « bruit » est toujours refusé par l\'étage acoustique et compte comme réussi.</div>')
+
+    return f"{hero}{kpis}{speakers}{conds_html}{matrix}{note}"

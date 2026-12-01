@@ -1,19 +1,22 @@
 """Plateforme SoundScope. Lancer : streamlit run app.py"""
+import os
 import threading
 import time
 import streamlit as st
 
 from noise_detect import config as C
+from noise_detect import evaluation as ev
 from noise_detect import insights, llm, voices
 from noise_detect.pipeline import run_demo, run_demo_audio, run_mic
 from noise_detect.stats import Tracker
-from noise_detect.ui import (CSS, LIGHT_CSS, board_html, insights_html, log_table, next_prev,
-                             recording_html, voice_card_html)
+from noise_detect.ui import (CSS, LIGHT_CSS, board_html, evaluation_html, insights_html, log_table,
+                             next_prev, recording_html, voice_card_html)
 
 st.set_page_config(page_title=C.APP_NAME, page_icon="🎙️", layout="wide")
 st.markdown(f"<style>{CSS}</style>", unsafe_allow_html=True)
 
 ss = st.session_state
+EVAL_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "evaluations")
 if ss.get("light"):
     st.markdown(f"<style>{LIGHT_CSS}</style>", unsafe_allow_html=True)
 PRESENTATION = bool(ss.get("big", False))
@@ -420,14 +423,286 @@ def insights_tab():
         st.markdown(ss.llm_text)
 
 
+# ------------------------------------------------------------------ onglet « Évaluation »
+def _eval_protocol_md():
+    lines = ["| Code | Condition | Consigne | Durée |", "|---|---|---|---|"]
+    for c in ev.CONDITIONS:
+        lines.append(f"| {c.code} | {c.label} | {c.hint} | {c.seconds:.0f} s |")
+    return "\n".join(lines)
+
+
+def _eval_consume(stt, rec):
+    """Ajoute un essai dès qu'un enregistrement lancé par l'évaluation est terminé."""
+    if rec is None or not rec.done or not getattr(rec, "for_eval", False) or getattr(rec, "used", False):
+        return False
+    rec.used = True
+    if rec.error:
+        stt["last"] = f"Erreur : {rec.error}"
+        return True
+    if not rec.result or stt["i"] >= len(stt["steps"]):
+        return True
+    step = stt["steps"][stt["i"]]
+    r = rec.result
+    stt["trials"].append({
+        "true": step["true"], "scores": r.get("scores") or {},
+        "forced": ev.UNKNOWN if r.get("noise") else None,
+        "condition": step["condition"], "duree": step["duree"],
+        "langue": step.get("langue", ""), "distance": step.get("distance", 0.5),
+        "db": r.get("db"), "human": step.get("human", ""), "when": time.time(),
+    })
+    stt["thr0"] = r.get("threshold")
+    stt["engine"] = r.get("engine", "")
+    stt["last"] = f"{step['true']} → reconnu : {r.get('who', '?')}"
+    stt["i"] += 1
+    return True
+
+
+def _eval_setup():
+    names = list(C.SPEAKERS)
+    infos = {n: voices.profile_info(n) for n in names}
+    missing = [n for n in names if not infos[n]["exists"]]
+    if missing:
+        st.warning("Pas encore de voix enregistrée pour : " + ", ".join(missing)
+                   + ". Enregistrez-les dans l'onglet « Voix de l'équipe » avant de commencer.")
+    present = st.multiselect("Qui est présent ?", names,
+                             default=[n for n in names if n not in missing], key="eval_present")
+    codes = st.multiselect(
+        "Conditions à tester", [c.code for c in ev.CONDITIONS],
+        default=list(ev.DEFAULT_CODES),
+        format_func=lambda code: f"{code} · {ev.CONDITION_BY_CODE[code].label}",
+        key="eval_conds",
+    )
+    a, b, c = st.columns(3)
+    per = a.number_input("Essais par personne et par condition", 1, 5, 2, key="eval_per")
+    blind = b.checkbox("Mode aveugle (résultat caché jusqu'à la fin)", value=True, key="eval_blind")
+    human = c.checkbox("Noter aussi le pronostic humain", value=False, key="eval_human")
+    steps = ev.plan_steps(present, int(per), codes)
+    secs = ev.estimate_seconds(steps)
+    st.caption(f"{len(steps)} essais · {secs:.0f} s de parole · environ "
+               f"{secs / 60 + len(steps) * 0.25:.0f} min avec les consignes.")
+    no_profile = [p for p in present if p in missing]
+    if st.button("▶ Démarrer l'évaluation", type="primary",
+                 disabled=not present or bool(no_profile) or not codes):
+        ss.evalrun = {
+            "steps": steps, "trials": [], "i": 0, "thr0": None, "engine": "",
+            "last": "", "blind": bool(blind), "human": bool(human), "started": time.time(),
+            "meta": {"present": present, "codes": codes, "per_person": int(per),
+                     "blind": bool(blind), "human": bool(human), "engine": ev.active_engine()},
+        }
+        st.rerun(scope="fragment")
+    if not steps:
+        st.info("Choisissez au moins une personne et une condition.")
+
+
+def _eval_running(stt, names, listening, busy):
+    steps, i = stt["steps"], stt["i"]
+    step = steps[i]
+    cond = ev.CONDITION_BY_CODE.get(step["condition"])
+    st.progress(i / len(steps), text=f"Essai {i + 1} sur {len(steps)}")
+    st.markdown(f"### {step['condition']} · {cond.label if cond else ''}")
+    st.info(step["txt"])
+    if cond:
+        st.caption(cond.hint)
+    if step["true"] != ev.UNKNOWN:
+        st.caption(f"Suggestion : « {ev.PHRASES[i % len(ev.PHRASES)]} »")
+    if stt.get("human"):
+        step["human"] = st.selectbox(
+            "Pronostic humain (les trois autres personnes)",
+            [""] + names + [ev.UNKNOWN], index=0, key=f"eval_h_{i}",
+            format_func=lambda x: x or "— pas de pronostic —",
+        )
+    if stt.get("last") and not stt.get("blind"):
+        st.caption(f"Essai précédent : {stt['last']}")
+    a, b, c = st.columns([2, 1, 1])
+    if a.button(f"🎤 Lancer l'essai ({step['duree']:.0f} s)", key=f"eval_go_{i}",
+                disabled=listening or busy, use_container_width=True, type="primary"):
+        r = voices.start_quick_test(step["duree"])
+        r.for_eval = True
+        ss.rec = r
+        st.rerun(scope="fragment")
+    if b.button("⏭ Passer", key=f"eval_skip_{i}", disabled=busy, use_container_width=True):
+        stt["i"] += 1
+        st.rerun(scope="fragment")
+    if c.button("✖ Annuler", key=f"eval_cancel_{i}", disabled=busy, use_container_width=True):
+        ss.evalrun = None
+        st.rerun(scope="fragment")
+
+
+def _eval_history(names):
+    with st.expander("📁 Évaluations enregistrées sur ce PC", expanded=False):
+        files = ev.load_evaluations(EVAL_DIR)
+        if not files:
+            st.caption("Aucune évaluation enregistrée pour l'instant.")
+            return
+        labels = [f"{d.get('created_str', '?')} · {d.get('meta', {}).get('engine', '?')} · "
+                  f"{len(d.get('trials', []))} essais" for d in files]
+        idx = st.selectbox("Charger une évaluation", range(len(files)),
+                           format_func=lambda i: labels[i], key="eval_load")
+        data = files[idx]
+        meta = data.get("meta") or {}
+        thr = meta.get("threshold")
+        if thr is None:
+            thr = C.GMM_ACCEPT_OFFSET if meta.get("engine") == "gmm" else C.SIM_THRESHOLD
+        trials = data.get("trials", [])
+        st.markdown(evaluation_html(ev.summary(trials, names, thr),
+                                    ev.by_condition(trials, names, thr),
+                                    engine=meta.get("engine", "")), unsafe_allow_html=True)
+        st.download_button("⬇️ Télécharger cette évaluation (CSV)",
+                           data=ev.to_csv(trials, names, thr).encode("utf-8-sig"),
+                           file_name=f"{data.get('file', 'evaluation').replace('.json', '')}.csv",
+                           mime="text/csv", key="eval_dl_old")
+
+
+def _eval_results(stt, names):
+    import pandas as pd
+
+    trials, thr0 = stt["trials"], stt["thr0"]
+    if not trials or thr0 is None:
+        st.info("Aucun essai exploitable. Relancez l'évaluation.")
+    else:
+        summary = ev.summary(trials, names, thr0)
+        by_cond = ev.by_condition(trials, names, thr0)
+        st.markdown(evaluation_html(summary, by_cond, engine=stt.get("engine", "")),
+                    unsafe_allow_html=True)
+
+        rows = []
+        for code, s in by_cond.items():
+            cond = ev.CONDITION_BY_CODE.get(code)
+            rows.append({
+                "Condition": code, "Libellé": cond.label if cond else code,
+                "Réussite": f"{s['correct']}/{s['n']}",
+                "Exactitude": f"{100 * (s['accuracy'] or 0):.0f} %",
+                "Marge": f"{s['margin']:.2f}" if s["margin"] is not None else "–",
+                "EER": f"{100 * s['eer']:.0f} %" if s["eer"] is not None else "–",
+            })
+        st.dataframe(pd.DataFrame(rows).set_index("Condition"))
+
+        prows = []
+        for n, d in summary["per_speaker"].items():
+            rejected = (summary.get("confusion", {}).get(n, {}) or {}).get(ev.UNKNOWN, 0)
+            confusions = [f"{k} ({v})" for k, v in d["confused_with"].items()]
+            if rejected:
+                confusions.append(f"Inconnu ({rejected})")
+            prows.append({
+                "Personne": n, "Réussite": f"{d['ok']}/{d['n']}",
+                "Classement": f"{d['rank_ok']}/{d['rank_n']}" if d["rank_n"] else "–",
+                "Confusions": ", ".join(confusions) or "—",
+            })
+        st.dataframe(pd.DataFrame(prows).set_index("Personne"))
+
+        grid = []
+        for code, s in by_cond.items():
+            row = {"Condition": code}
+            for n in names:
+                d = (s.get("per_speaker") or {}).get(n, {})
+                row[n] = f"{d.get('ok', 0)}/{d.get('n', 0)}" if d.get("n") else "–"
+            u = s.get("unknown") or {}
+            row["Inconnu"] = f"{u.get('ok', 0)}/{u.get('n', 0)}" if u.get("n") else "–"
+            grid.append(row)
+        st.caption("Réussite par condition et par personne (essais réussis / essais faits).")
+        st.dataframe(pd.DataFrame(grid).set_index("Condition"))
+
+        targets, impostors = ev.verification_pairs(trials, names)
+        points = ev.roc_points(targets, impostors)
+        if points:
+            st.markdown("**Courbe FAR / FRR** — le croisement le plus bas donne l'EER.")
+            st.line_chart(pd.DataFrame(points).set_index("seuil"), height=220,
+                          color=["#ef5b5b", "#2ee59d"])
+
+        best = ev.best_threshold(trials)
+        if best:
+            thr, frr, far = best
+            engine = stt.get("engine") or ev.active_engine()
+            key = "GMM_ACCEPT_OFFSET" if engine == "gmm" else "SIM_THRESHOLD"
+            st.info(f"Seuil conseillé : **{thr:.2f}** ({key}) — bonnes voix refusées {frr:.0%}, "
+                    f"mauvaises acceptées {far:.0%}. Appliquez-le puis refaites C1 pour vérifier.")
+            if st.button(f"✅ Appliquer le seuil {thr:.2f}", key="eval_apply"):
+                k, v = voices.apply_threshold(engine, thr)
+                st.success(f"{k} = {v} : enregistré dans profiles/threshold.json.")
+
+        hs = ev.human_summary(trials, thr0)
+        if hs:
+            st.markdown("**Machine vs humain**")
+            m1, m2 = st.columns(2)
+            m1.metric("Pronostic humain", f"{hs['ok']}/{hs['n']}", f"{100 * hs['accuracy']:.0f} %")
+            m2.metric("Machine", f"{summary['correct']}/{summary['n']}",
+                      f"{100 * (summary['accuracy'] or 0):.0f} %")
+            st.dataframe(pd.DataFrame(hs["rows"]))
+
+        st.markdown("---")
+        d1, d2 = st.columns(2)
+        with d1:
+            if st.button("💾 Enregistrer cette évaluation", use_container_width=True):
+                path = ev.save_evaluation(trials, {
+                    "engine": stt.get("engine", ""), "threshold": thr0,
+                    "present": stt["meta"].get("present", []),
+                    "codes": stt["meta"].get("codes", []),
+                    "per_person": stt["meta"].get("per_person"),
+                    "blind": stt.get("blind"), "human": stt.get("human"),
+                }, EVAL_DIR)
+                st.success(f"Enregistrée : {os.path.basename(path)}")
+        with d2:
+            st.download_button("⬇️ Télécharger les essais (CSV)",
+                               data=ev.to_csv(trials, names, thr0).encode("utf-8-sig"),
+                               file_name="evaluation_identification.csv", mime="text/csv",
+                               use_container_width=True)
+
+    if st.button("🔄 Nouvelle évaluation", key="eval_restart"):
+        ss.evalrun = None
+        st.rerun(scope="fragment")
+
+
+@st.fragment(run_every=1)
+def evaluation_panel():
+    listening = "stop" in ss and not ss.stop.is_set()
+    rec = ss.get("rec")
+    busy = rec is not None and not rec.done
+    stt = ss.get("evalrun")
+    if stt is not None:
+        _eval_consume(stt, rec)
+    if stt is None:
+        _eval_setup()
+        _eval_history(list(C.SPEAKERS))
+        return
+    if stt["i"] < len(stt["steps"]):
+        _eval_running(stt, list(C.SPEAKERS), listening, busy)
+        return
+    _eval_results(stt, list(C.SPEAKERS))
+
+
+def evaluation_tab():
+    st.markdown("### 📊 Évaluation de l'identification")
+    st.caption("Mesurez la capacité du système à reconnaître et distinguer les quatre voix, "
+               "condition par condition : distance, voix basse, langues, phrases courtes, "
+               "chevauchement et voix inconnues.")
+    engine = ev.active_engine()
+    thr = C.GMM_ACCEPT_OFFSET if engine == "gmm" else C.SIM_THRESHOLD
+    st.caption(f"Moteur actif : **{engine}** · seuil actuel : **{thr:.2f}** "
+               "(le moteur réellement utilisé apparaît aussi après le premier essai).")
+    if engine == "gmm":
+        st.info("Le moteur GMM fonctionne sans torch. Pour une meilleure séparation des voix, "
+                "installez torch + resemblyzer : le repli sur GMM reste automatique si torch est bloqué.")
+    with st.expander("📋 Protocole de la réunion (à lire avant de commencer)", expanded=False):
+        st.markdown(_eval_protocol_md())
+        st.markdown("1. Enregistrez les quatre voix le même jour, sur ce PC, à 50 cm du micro.\n"
+                    "2. Lancez C1 (référence), puis C2, C5 et C8. Si le temps le permet, ajoutez C3, C4, C6 et C7.\n"
+                    "3. Appliquez le seuil conseillé, puis refaites C1 pour vérifier.\n"
+                    "4. Enregistrez l'évaluation : elle sert de preuve et de comparaison entre séances.\n"
+                    "5. En mode aveugle, les trois autres pronostiquent avant la révélation finale.")
+    evaluation_panel()
+
+
 # ------------------------------------------------------------------ assemblage
 if PRESENTATION:
     board()
 else:
-    tab_live, tab_ai, tab_voices = st.tabs(["🎛️ Direct", "🧠 Analyse IA", "🎙️ Voix de l'équipe"])
+    tab_live, tab_ai, tab_eval, tab_voices = st.tabs(
+        ["🎛️ Direct", "🧠 Analyse IA", "📊 Évaluation", "🎙️ Voix de l'équipe"])
     with tab_live:
         board()
     with tab_ai:
         insights_tab()
+    with tab_eval:
+        evaluation_tab()
     with tab_voices:
         voices_tab()
