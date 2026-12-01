@@ -32,6 +32,15 @@ export const TabNav: React.FC = () => {
       >
         Analyse IA
       </NavLink>
+
+      <NavLink
+        to="/historique"
+        className={({ isActive }) =>
+          `${styles.tab} ${isActive ? styles.activeTab : ""}`
+        }
+      >
+        Historique
+      </NavLink>
     </nav>
   );
 };

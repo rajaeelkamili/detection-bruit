@@ -23,6 +23,7 @@ import { SpeechTreemap } from "../components/dashboard/SpeechTreemap";
 import { SpeakerCard } from "../components/dashboard/SpeakerCard";
 import { DurationStats } from "../components/dashboard/DurationStats";
 import { ActivityLog } from "../components/dashboard/ActivityLog";
+import { Timeline } from "../components/dashboard/Timeline";
 import styles from "./DashboardPage.module.css";
 
 export const DashboardPage: React.FC = () => {
@@ -343,6 +344,9 @@ export const DashboardPage: React.FC = () => {
 
       {/* 6. Statistiques détaillées par durée */}
       <DurationStats />
+
+      {/* 6.5 Chronologie de la parole */}
+      <Timeline history={history} speakers={speakerNames} />
 
       {/* 7. Journal des analyses récentes */}
       <ActivityLog />

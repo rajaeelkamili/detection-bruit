@@ -263,3 +263,57 @@ Les trois interfaces partagent le même moteur : la précision d'identification 
 3. Chacune relit les modifications des autres avant de fusionner.
 4. Ne jamais commiter : `node_modules`, `dist`, `.env.local`, une clé d'API, ni votre adresse IP personnelle dans `mobile/src/config.ts`.
 5. Après un `git pull`, refaire `npm install` dans `frontend` et dans `mobile` si leurs dépendances ont changé.
+---
+
+## 10. Architecture
+
+```mermaid
+flowchart LR
+  subgraph Client
+    Web[React Web 5173]
+    Streamlit[Streamlit 8501]
+    Mobile[Expo Mobile]
+  end
+  subgraph Backend
+    API[FastAPI 8000]
+    SM[SessionManager]
+    Tracker[Tracker stats]
+    ASR[Whisper + SpeakerID]
+    Archive[ArchiveService]
+  end
+  Web <-->|WebSocket / REST| API
+  Mobile <-->|WebSocket / REST| API
+  Streamlit -->|moteur integre| noise_detect
+  API --> SM --> Tracker
+  SM --> ASR
+  SM -->|arret| Archive
+  Archive -->|JSON| sessions[(sessions/)]
+```
+
+- **Un seul moteur** : `noise_detect` (Whisper, identification, calcul des pourcentages). Streamlit l'integre directement ; web et mobile passent par le backend FastAPI.
+- **Trois interfaces** : memes resultats, memes couleurs par personne (Rajae, Houda, Ibtissam, Safaa).
+- **Archives** : chaque seance arretee est ecrite en JSON dans `sessions/` et relue par l'onglet *Historique* (comparaison, tendances, conseils automatiques).
+
+## 11. Demarrage en un clic (Docker)
+
+```powershell
+docker compose up --build
+```
+
+- Web : http://localhost:8080
+- API : http://localhost:8000 (docs : /docs)
+- Streamlit (optionnel) : `docker compose --profile streamlit up`
+
+Les profils vocaux et les seances sont conserves dans des volumes nommes (`profiles`, `sessions`).
+
+## 12. Captures
+
+| Web (tableau de bord) | Web (historique) | Streamlit |
+|---|---|---|
+| ![dashboard](docs/screenshots/dashboard-web.jpg) | ![history](docs/screenshots/history-web.jpg) | ![streamlit](docs/screenshots/streamlit.jpg) |
+
+## 13. Qualite & tests
+
+- Backend + frontend : `python -m pytest tests backend/tests -q` (186+ tests) et `npm run build`.
+- E2E (Playwright) : `cd frontend && VITE_USE_MOCK=true npm run build && npx playwright test`.
+- CI GitHub : Python (Ubuntu/macOS/Windows) + build frontend + E2E.

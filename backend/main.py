@@ -26,6 +26,7 @@ from backend.core import settings
 from backend.core.events import on_startup, on_shutdown
 from backend.services.ws_manager import dashboard_manager
 from backend.routers import (
+    archive,
     audio_ws,
     dashboard_ws,
     session,
@@ -124,6 +125,7 @@ if _rate > 0:
 app.include_router(audio_ws.router)
 app.include_router(dashboard_ws.router)
 app.include_router(session.router)
+app.include_router(archive.router)
 app.include_router(speakers.router)
 app.include_router(config.router)
 app.include_router(export.router)
