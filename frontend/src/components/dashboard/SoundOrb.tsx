@@ -2,6 +2,7 @@ import React, { useState, useEffect, Suspense, useMemo } from "react";
 import { Canvas, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { useTheme } from "../../context/ThemeContext";
+import { getAcousticZone } from "../../constants/acoustics";
 import { OrbMesh } from "./OrbMesh";
 import { FallbackOrbSvg } from "./FallbackOrbSvg";
 import styles from "./SoundOrb.module.css";
@@ -9,6 +10,8 @@ import styles from "./SoundOrb.module.css";
 interface SoundOrbProps {
   db: number;
   isRunning: boolean;
+  variant?: "default" | "stage";
+  themeOverride?: "light" | "dark";
 }
 
 // Cadrage adaptatif : calcul de la distance caméra à partir du rayon maximal déformé avec 25% de marge
@@ -40,8 +43,14 @@ const ResponsiveCamera: React.FC = () => {
   return null;
 };
 
-export const SoundOrb: React.FC<SoundOrbProps> = ({ db, isRunning }) => {
-  const { theme } = useTheme();
+export const SoundOrb: React.FC<SoundOrbProps> = ({
+  db,
+  isRunning,
+  variant = "default",
+  themeOverride,
+}) => {
+  const { theme: appTheme } = useTheme();
+  const theme = themeOverride ?? appTheme;
   const [webGLSupported, setWebGLSupported] = useState(true);
   const [reducedMotion, setReducedMotion] = useState(false);
 
@@ -85,8 +94,11 @@ export const SoundOrb: React.FC<SoundOrbProps> = ({ db, isRunning }) => {
     return isDark ? "rgba(239, 68, 68, 0.38)" : "rgba(239, 68, 68, 0.26)";
   }, [isRunning, db, theme]);
 
+  const zone = getAcousticZone(isRunning ? db : 0, isRunning);
+  const ringPct = isRunning ? Math.max(0, Math.min(db, 100)) : 0;
+
   return (
-    <div className={styles.orbContainer}>
+    <div className={`${styles.orbContainer} ${variant === "stage" ? styles.stage : ""}`}>
       {/* Halo lumineux diffus d'arrière-plan */}
       <div
         className={styles.diffuseHalo}
@@ -94,6 +106,19 @@ export const SoundOrb: React.FC<SoundOrbProps> = ({ db, isRunning }) => {
           background: `radial-gradient(circle, ${haloColor} 0%, transparent 70%)`,
         }}
       />
+
+      {/* Anneau de progression du niveau sonore */}
+      <svg className={styles.zoneRing} viewBox="0 0 120 120" aria-hidden="true">
+        <circle className={styles.ringTrack} cx="60" cy="60" r="56" pathLength={100} />
+        <circle
+          className={styles.ringProgress}
+          cx="60"
+          cy="60"
+          r="56"
+          pathLength={100}
+          style={{ stroke: zone.color, strokeDasharray: `${ringPct} 100` }}
+        />
+      </svg>
 
       {/* Rendu WebGL 3D ou Solution de repli SVG */}
       {!webGLSupported ? (

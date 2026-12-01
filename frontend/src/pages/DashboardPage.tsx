@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import { motion } from "framer-motion";
 import {
   MessageSquare,
   GraduationCap,
@@ -11,6 +12,9 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useSessionStore } from "../stores/sessionStore";
+import { getAcousticZone } from "../constants/acoustics";
+import { AnimatedNumber } from "../components/ui/AnimatedNumber";
+import { EmptyState } from "../components/ui/EmptyState";
 import { SessionControls } from "../components/dashboard/SessionControls";
 const SoundOrb = React.lazy(() => import("../components/dashboard/SoundOrb").then((m) => ({ default: m.SoundOrb })));
 import { DbChart } from "../components/dashboard/DbChart";
@@ -85,12 +89,19 @@ export const DashboardPage: React.FC = () => {
 
   // Détermination de l'état sémantique acoustique actuel
   const acousticState = useMemo(() => {
-    const current = isRunning ? liveDb : 0;
-    if (current === 0) return { label: "Inactif", colorClass: styles.stateInactive, category: "none" };
-    if (current < 50) return { label: "Calme", colorClass: styles.stateCalm, category: "calm" };
-    if (current <= 65) return { label: "Dialogue", colorClass: styles.stateDialogue, category: "dialogue" };
-    if (current <= 78) return { label: "Bruyant", colorClass: styles.stateNoisy, category: "noisy" };
-    return { label: "Cris", colorClass: styles.stateCritical, category: "scream" };
+    const zone = getAcousticZone(liveDb, isRunning);
+    const colorClassMap: Record<string, string> = {
+      inactive: styles.stateInactive,
+      calm: styles.stateCalm,
+      dialogue: styles.stateDialogue,
+      noisy: styles.stateNoisy,
+      scream: styles.stateCritical,
+    };
+    return {
+      label: zone.label,
+      colorClass: colorClassMap[zone.key] || styles.stateInactive,
+      category: zone.key,
+    };
   }, [isRunning, liveDb]);
 
   // Liste des locuteurs (config + snapshot)
@@ -99,6 +110,64 @@ export const DashboardPage: React.FC = () => {
     Object.keys(speakers).forEach((n) => names.add(n));
     return Array.from(names);
   }, [config, speakers]);
+
+  const hasSpeakerData = useMemo(
+    () => speakerNames.some((name) => (speakers[name]?.n_utterances ?? 0) > 0),
+    [speakerNames, speakers]
+  );
+
+  const metricCards = [
+    {
+      key: "phrases",
+      label: "Phrases",
+      icon: <MessageSquare size={16} />,
+      iconClass: styles.iconNeutral,
+      value: kpis.total,
+      unit: "",
+      caption: "Neutre",
+      captionClass: "",
+    },
+    {
+      key: "info",
+      label: "Information",
+      icon: <GraduationCap size={16} />,
+      iconClass: styles.iconInfo,
+      value: kpis.infoPct,
+      unit: "%",
+      caption: "Optimal",
+      captionClass: styles.captionOptimal,
+    },
+    {
+      key: "bavardage",
+      label: "Bavardage",
+      icon: <MessagesSquare size={16} />,
+      iconClass: styles.iconBav,
+      value: kpis.bavPct,
+      unit: "%",
+      caption: "Modéré",
+      captionClass: styles.captionModerate,
+    },
+    {
+      key: "noise",
+      label: "Bruit & Cris",
+      icon: <Volume2 size={16} />,
+      iconClass: styles.iconNoise,
+      value: kpis.noisePct,
+      unit: "%",
+      caption: `${kpis.noisePeaks} pic${kpis.noisePeaks > 1 ? "s" : ""}`,
+      captionClass: "",
+    },
+    {
+      key: "avg",
+      label: "Niveau Moyen",
+      icon: <Sliders size={16} />,
+      iconClass: styles.iconAvg,
+      value: kpis.avgDb,
+      unit: " dB",
+      caption: `Seuil ${Math.round(config?.silence_db ?? 45)}`,
+      captionClass: styles.captionThreshold,
+    },
+  ];
 
   return (
     <div className={styles.dashboard}>
@@ -115,85 +184,31 @@ export const DashboardPage: React.FC = () => {
 
       {/* 2. Ligne horizontale des 5 tuiles métriques Bento */}
       <section className={styles.metricsGrid}>
-        {/* Tuile 1 : Phrases */}
-        <div className={styles.metricCard}>
-          <div className={styles.metricHeader}>
-            <span className={styles.metricLabel}>Phrases</span>
-            <div className={`${styles.metricIconWrap} ${styles.iconNeutral}`}>
-              <MessageSquare size={16} />
+        {metricCards.map((metric, index) => (
+          <motion.div
+            key={metric.key}
+            className={styles.metricCard}
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: index * 0.06, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <div className={styles.metricHeader}>
+              <span className={styles.metricLabel}>{metric.label}</span>
+              <div className={`${styles.metricIconWrap} ${metric.iconClass}`}>
+                {metric.icon}
+              </div>
             </div>
-          </div>
-          <div className={styles.metricValueRow}>
-            <span className={styles.metricValue}>{kpis.total}</span>
-            <span className={styles.metricCaption}>Neutre</span>
-          </div>
-        </div>
-
-        {/* Tuile 2 : Information */}
-        <div className={styles.metricCard}>
-          <div className={styles.metricHeader}>
-            <span className={styles.metricLabel}>Information</span>
-            <div className={`${styles.metricIconWrap} ${styles.iconInfo}`}>
-              <GraduationCap size={16} />
+            <div className={styles.metricValueRow}>
+              <span className={styles.metricValue}>
+                <AnimatedNumber value={metric.value} />
+                {metric.unit && <span className={styles.metricUnit}>{metric.unit}</span>}
+              </span>
+              <span className={`${styles.metricCaption} ${metric.captionClass}`}>
+                {metric.caption}
+              </span>
             </div>
-          </div>
-          <div className={styles.metricValueRow}>
-            <span className={styles.metricValue}>
-              {kpis.infoPct}<span className={styles.metricUnit}>%</span>
-            </span>
-            <span className={`${styles.metricCaption} ${styles.captionOptimal}`}>Optimal</span>
-          </div>
-        </div>
-
-        {/* Tuile 3 : Bavardage */}
-        <div className={styles.metricCard}>
-          <div className={styles.metricHeader}>
-            <span className={styles.metricLabel}>Bavardage</span>
-            <div className={`${styles.metricIconWrap} ${styles.iconBav}`}>
-              <MessagesSquare size={16} />
-            </div>
-          </div>
-          <div className={styles.metricValueRow}>
-            <span className={styles.metricValue}>
-              {kpis.bavPct}<span className={styles.metricUnit}>%</span>
-            </span>
-            <span className={`${styles.metricCaption} ${styles.captionModerate}`}>Modéré</span>
-          </div>
-        </div>
-
-        {/* Tuile 4 : Bruit & Cris */}
-        <div className={styles.metricCard}>
-          <div className={styles.metricHeader}>
-            <span className={styles.metricLabel}>Bruit & Cris</span>
-            <div className={`${styles.metricIconWrap} ${styles.iconNoise}`}>
-              <Volume2 size={16} />
-            </div>
-          </div>
-          <div className={styles.metricValueRow}>
-            <span className={styles.metricValue}>
-              {kpis.noisePct}<span className={styles.metricUnit}>%</span>
-            </span>
-            <span className={styles.metricCaption}>
-              {kpis.noisePeaks} pic{kpis.noisePeaks > 1 ? "s" : ""}
-            </span>
-          </div>
-        </div>
-
-        {/* Tuile 5 : Niveau Moyen */}
-        <div className={styles.metricCard}>
-          <div className={styles.metricHeader}>
-            <span className={styles.metricLabel}>Niveau Moyen</span>
-            <div className={`${styles.metricIconWrap} ${styles.iconAvg}`}>
-              <Sliders size={16} />
-            </div>
-          </div>
-          <div className={styles.metricValueRow}>
-            <span className={styles.metricValue}>
-              {kpis.avgDb}<span className={styles.metricUnit}> dB</span>
-            </span>
-            <span className={`${styles.metricCaption} ${styles.captionThreshold}`}>Seuil 45</span>
-          </div>
-        </div>
+          </motion.div>
+        ))}
       </section>
 
       {/* 3. Panneau Dual Bento (Orbe 3D à gauche + Courbe de niveau à droite) */}
@@ -292,37 +307,38 @@ export const DashboardPage: React.FC = () => {
             Parole en cours : {live.text} …
           </p>
         )}
-        {speakerNames.every((n) => (speakers[n]?.n_utterances ?? 0) === 0) && (
-          <div style={{ gridColumn: "1 / -1", textAlign: "center", padding: "2rem", color: "var(--text-muted)" }}>
-            <p style={{ fontSize: "1.1rem", marginBottom: "0.5rem" }}>Aucune donnée pour le moment</p>
-            <p style={{ fontSize: "0.9rem" }}>Démarrez l'écoute et parlez : les cartes se rempliront ici.</p>
+        {!hasSpeakerData ? (
+          <EmptyState
+            title="Aucune donnée pour le moment"
+            description="Démarrez l'écoute et parlez : les cartes se rempliront ici avec le temps de parole, les niveaux et la transcription de chacun."
+          />
+        ) : (
+          <div className={styles.speakersGrid}>
+            {speakerNames.map((name, index) => {
+              const stats = speakers[name] || {
+                name,
+                n_utterances: 0,
+                avg_db: 0,
+                info_pct: 0,
+                noise_pct: 0,
+                total_duration_s: 0,
+                info_duration_pct: 0,
+                noise_duration_pct: 0,
+              };
+
+              return (
+                <SpeakerCard
+                  key={name}
+                  stats={stats}
+                  colorIndex={index}
+                  lastPhrase={lastPhrases[name]}
+                  liveText={live && (live.who === name || (!live.who && name === activeSpeaker)) ? live.text : undefined}
+                  isActive={name === activeSpeaker && isRunning}
+                />
+              );
+            })}
           </div>
         )}
-        <div className={styles.speakersGrid}>
-          {speakerNames.map((name, index) => {
-            const stats = speakers[name] || {
-              name,
-              n_utterances: 0,
-              avg_db: 0,
-              info_pct: 0,
-              noise_pct: 0,
-              total_duration_s: 0,
-              info_duration_pct: 0,
-              noise_duration_pct: 0,
-            };
-
-            return (
-              <SpeakerCard
-                key={name}
-                stats={stats}
-                colorIndex={index}
-                lastPhrase={lastPhrases[name]}
-                liveText={live && (live.who === name || (!live.who && name === activeSpeaker)) ? live.text : undefined}
-                isActive={name === activeSpeaker && isRunning}
-              />
-            );
-          })}
-        </div>
       </section>
 
       {/* 6. Statistiques détaillées par durée */}

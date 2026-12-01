@@ -43,6 +43,12 @@ export const SpeechTreemap: React.FC = () => {
     return { totalMinutes: totalMin, distribution: items };
   }, [speakers, speakerNames]);
 
+  // Deux rangées de deux blocs, dont la largeur suit le temps de parole réel.
+  const rows = useMemo(() => {
+    const sorted = [...distribution].sort((a, b) => b.pct - a.pct);
+    return [sorted.slice(0, 2), sorted.slice(2, 4)];
+  }, [distribution]);
+
   return (
     <div className={styles.card}>
       <div className={styles.header}>
@@ -55,49 +61,42 @@ export const SpeechTreemap: React.FC = () => {
         </span>
       </div>
 
-      {/* Disposition Treemap asymétrique Bento */}
+      {/* Treemap proportionnel : la surface suit le temps de parole */}
       <div className={styles.treemapGrid}>
-        {distribution.map((item, idx) => {
-          const persona = PERSONA_STYLES[item.name] || {
-            bgClass: styles.defaultBlock,
-            initial: item.name.charAt(0),
-            badgeClass: styles.defaultBadge,
-          };
+        {rows.map((row, rowIndex) => (
+          <div className={styles.treemapRow} key={rowIndex}>
+            {row.map((item) => {
+              const persona = PERSONA_STYLES[item.name] || {
+                bgClass: styles.defaultBlock,
+                initial: item.name.charAt(0),
+                badgeClass: styles.defaultBadge,
+              };
 
-          // Positions de grille proportionnelles :
-          // Premier locuteur (le plus grand, col-span-7 row-span-6)
-          // Second locuteur (col-span-5 row-span-3)
-          // 3e et 4e (col-span-3 row-span-3 et col-span-2 row-span-3)
-          const gridClasses = [
-            styles.primarySpeaker,
-            styles.secondarySpeaker,
-            styles.tertiarySpeaker,
-            styles.quaternarySpeaker,
-          ];
-          const assignedClass = gridClasses[idx] || styles.quaternarySpeaker;
+              return (
+                <div
+                  key={item.name}
+                  className={`${styles.block} ${persona.bgClass}`}
+                  style={{ flexGrow: Math.max(item.pct, 8) }}
+                >
+                  <div className={styles.blockTop}>
+                    <div className={styles.speakerAvatarDisk}>
+                      <span>{persona.initial}</span>
+                    </div>
+                    <span className={styles.speakerName}>{item.name}</span>
+                    <span className={styles.miniPct}>{item.pct}%</span>
+                  </div>
 
-          return (
-            <div
-              key={item.name}
-              className={`${styles.block} ${assignedClass} ${persona.bgClass}`}
-            >
-              <div className={styles.blockTop}>
-                <div className={styles.speakerAvatarDisk}>
-                  <span>{persona.initial}</span>
+                  <div className={styles.blockBottom}>
+                    <span className={styles.hugePct}>{item.pct}%</span>
+                    <span className={styles.durationLabel}>
+                      {item.durationMin > 0 ? `${item.durationMin} min` : `${item.durationSec} s`} d'activité
+                    </span>
+                  </div>
                 </div>
-                <span className={styles.speakerName}>{item.name}</span>
-                {idx > 0 && <span className={styles.miniPct}>{item.pct}%</span>}
-              </div>
-
-              <div className={styles.blockBottom}>
-                {idx === 0 && <span className={styles.hugePct}>{item.pct}%</span>}
-                <span className={styles.durationLabel}>
-                  {item.durationMin > 0 ? `${item.durationMin} min` : `${item.durationSec} s`} d'activité
-                </span>
-              </div>
-            </div>
-          );
-        })}
+              );
+            })}
+          </div>
+        ))}
       </div>
 
       <div className={styles.footer}>

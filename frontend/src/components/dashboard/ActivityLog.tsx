@@ -3,6 +3,7 @@ import { FileText, Download, ChevronDown } from "lucide-react";
 import { useSessionStore } from "../../stores/sessionStore";
 import { api } from "../../services/api";
 import { StatusBadge } from "./StatusBadge";
+import { EmptyState } from "../ui/EmptyState";
 import styles from "./ActivityLog.module.css";
 
 export const ActivityLog: React.FC = () => {
@@ -31,12 +32,11 @@ export const ActivityLog: React.FC = () => {
       </div>
 
       {logEntries.length === 0 ? (
-        <div className={styles.empty}>
-          <p>Aucune analyse enregistrée pour le moment.</p>
-          <p style={{ fontSize: "0.85rem", opacity: 0.7 }}>
-            Démarrez l'écoute et parlez : les phrases analysées apparaîtront ici.
-          </p>
-        </div>
+        <EmptyState
+          compact
+          title="Aucune analyse enregistrée pour le moment"
+          description="Démarrez l'écoute et parlez : les phrases analysées apparaîtront ici."
+        />
       ) : (
         <>
           <div className={styles.tableScroll}>

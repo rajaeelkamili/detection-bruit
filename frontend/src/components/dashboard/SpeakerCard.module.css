@@ -18,8 +18,24 @@
 }
 
 .activeCard {
+  position: relative;
   border-color: var(--primary-core);
   box-shadow: 0 0 0 2px rgba(109, 91, 240, 0.25);
+  animation: activeGlow 2.4s ease-in-out infinite;
+}
+
+.activeCard::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 24px rgba(109, 91, 240, 0.22);
+}
+
+@keyframes activeGlow {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(109, 91, 240, 0.18); }
+  50% { box-shadow: 0 0 0 3px rgba(109, 91, 240, 0.34); }
 }
 
 .header {

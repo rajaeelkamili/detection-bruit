@@ -1,4 +1,5 @@
 import React from "react";
+import { motion } from "framer-motion";
 import { Activity, Mic, Award } from "lucide-react";
 import type { SpeakerStats } from "../../types";
 import { useSessionStore } from "../../stores/sessionStore";
@@ -39,7 +40,13 @@ export const SpeakerCard: React.FC<SpeakerCardProps> = ({
   const isEmpty = stats.n_utterances === 0;
 
   return (
-    <div className={`${styles.card} ${isActive ? styles.activeCard : ""}`}>
+    <motion.div
+      layout
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+      className={`${styles.card} ${isActive ? styles.activeCard : ""}`}
+    >
       {/* Header : Avatar, Nom, Rôle & Badge Animateur */}
       <div className={styles.header}>
         <div className={styles.avatarGroup}>
@@ -105,6 +112,6 @@ export const SpeakerCard: React.FC<SpeakerCardProps> = ({
           {isEmpty ? "-- dB" : `${stats.avg_db.toFixed(0)} dB`}
         </span>
       </div>
-    </div>
+    </motion.div>
   );
 };
