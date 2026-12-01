@@ -1,0 +1,47 @@
+version: "3.9"
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      SOUNDSCOPE_PRELOAD: "0"
+      SOUNDSCOPE_SESSIONS_DIR: /data/sessions
+    volumes:
+      - sessions:/data/sessions
+      - profiles:/app/profiles
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  streamlit:
+    profiles: ["streamlit"]
+    build:
+      context: .
+      dockerfile: docker/streamlit.Dockerfile
+    ports:
+      - "8501:8501"
+    volumes:
+      - profiles:/app/profiles
+      - sessions:/data/sessions
+    environment:
+      SOUNDSCOPE_SESSIONS_DIR: /data/sessions
+
+volumes:
+  sessions:
+  profiles:

@@ -19,6 +19,10 @@ import type {
   SessionSnapshot,
   SpeakerProfile,
   StartSessionRequest,
+  ArchivedSession,
+  ArchivedSessionSummary,
+  ArchiveCompareResult,
+  ArchiveTrendPoint,
 } from "../types";
 import {
   mockConfig,
@@ -28,6 +32,10 @@ import {
   mockQuickTest,
   mockSnapshot,
   mockSpeakerProfiles,
+  mockArchivedSessions,
+  mockArchivedSession,
+  mockArchiveComparison,
+  mockArchiveTrends,
 } from "../mocks";
 import { useSessionStore } from "../stores/sessionStore";
 
@@ -249,6 +257,43 @@ class ApiClient {
 
   getMarkdownExportUrl(): string {
     return `${API_BASE_URL}/api/export/markdown${tokenQuery()}`;
+  }
+
+  // --- Archives (historique des séances) ---
+
+  async listArchivedSessions(): Promise<ArchivedSessionSummary[]> {
+    if (this.isMock) return mockArchivedSessions();
+    return this.request<ArchivedSessionSummary[]>("/api/archive/sessions");
+  }
+
+  async getArchivedSession(name: string): Promise<ArchivedSession> {
+    if (this.isMock) return mockArchivedSession(name);
+    return this.request<ArchivedSession>(`/api/archive/sessions/${encodeURIComponent(name)}`);
+  }
+
+  async compareArchivedSessions(first: string, second: string): Promise<ArchiveCompareResult> {
+    if (this.isMock) return mockArchiveComparison(first, second);
+    return this.request<ArchiveCompareResult>(
+      `/api/archive/compare?first=${encodeURIComponent(first)}&second=${encodeURIComponent(second)}`
+    );
+  }
+
+  async getArchiveTrends(limit: number = 30): Promise<ArchiveTrendPoint[]> {
+    if (this.isMock) return mockArchiveTrends();
+    return this.request<ArchiveTrendPoint[]>(`/api/archive/trends?limit=${limit}`);
+  }
+
+  async deleteArchivedSession(name: string): Promise<OkResponse> {
+    if (this.isMock) return { ok: true, message: `${name} supprimée (mock)` };
+    const response = await fetch(`${API_BASE_URL}/api/archive/sessions/${encodeURIComponent(name)}`, {
+      method: "DELETE",
+      headers: authHeaders(),
+    });
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.detail || "Échec de la suppression");
+    }
+    return response.json();
   }
 }
 

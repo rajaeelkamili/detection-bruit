@@ -8,6 +8,7 @@ import { useUiStore } from "./stores/uiStore";
 const DashboardPage = React.lazy(() => import("./pages/DashboardPage").then((m) => ({ default: m.DashboardPage })));
 const VoicesPage = React.lazy(() => import("./pages/VoicesPage").then((m) => ({ default: m.VoicesPage })));
 const InsightsPage = React.lazy(() => import("./pages/InsightsPage").then((m) => ({ default: m.InsightsPage })));
+const HistoryPage = React.lazy(() => import("./pages/HistoryPage").then((m) => ({ default: m.HistoryPage })));
 const StageMode = React.lazy(() => import("./components/stage/StageMode").then((m) => ({ default: m.StageMode })));
 import { useWebSocket } from "./hooks/useWebSocket";
 import styles from "./App.module.css";
@@ -60,6 +61,7 @@ const MainLayout: React.FC = () => {
                   <Route path="/" element={<DashboardPage />} />
                   <Route path="/voix" element={<VoicesPage />} />
                   <Route path="/ia" element={<InsightsPage />} />
+                  <Route path="/historique" element={<HistoryPage />} />
                 </Routes>
               </Suspense>
             </motion.div>
