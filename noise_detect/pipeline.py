@@ -109,9 +109,14 @@ def _load_models():
     from . import asr as asr_mod
     from .speakers import make_speaker_id
     with _LOAD_LOCK:
-        if "asr" not in _ASR_CACHE:
-            _ASR_CACHE["asr"] = asr_mod.ASR()
-        return make_speaker_id(), _ASR_CACHE["asr"]
+        # On garde une référence stable : si `_ASR_CACHE` est remplacé pendant le chargement
+        # (tests, ou redémarrage du module), le modèle chargé va dans le cache capturé au
+        # départ au lieu d'écraser le nouveau. Sans cela, un thread de capture encore actif
+        # pouvait réinjecter un vrai Whisper dans le cache du test.
+        cache = _ASR_CACHE
+        if "asr" not in cache:
+            cache["asr"] = asr_mod.ASR()
+        return make_speaker_id(), cache["asr"]
 
 
 def _run_mic(tracker, stop_event):
