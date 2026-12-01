@@ -28,10 +28,7 @@ if PRESENTATION:
 
 # ------------------------------------------------------------------ menu de gauche
 st.sidebar.markdown(f"## 🎙️ {C.APP_NAME}")
-mode = st.sidebar.radio("Source", ["Démo (simulation)", "Démo (fichier audio)", "Micro"])
-audio_file = None
-if mode.startswith("Démo (fichier"):
-    audio_file = st.sidebar.file_uploader("Fichier audio (WAV 16 kHz)", type=["wav", "flac"])
+mode = "Micro"
 st.sidebar.toggle("Mode présentation (plein écran)", key="big")
 st.sidebar.toggle("☀️ Mode clair", key="light")
 st.sidebar.checkbox("✅ Accord des personnes pour analyser leur voix", value=True, key="consent")
@@ -40,20 +37,7 @@ if c1.button("▶ Démarrer", use_container_width=True, disabled=not ss.get("con
     if "stop" in ss:
         ss.stop.set()
     ss.tracker, ss.stop = Tracker(C.SPEAKERS), threading.Event()
-    if mode.startswith("Démo (fichier"):
-        import tempfile, os
-        if audio_file is None:
-            st.sidebar.error("Choisissez un fichier audio.")
-        else:
-            tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".wav")
-            tmp.write(audio_file.read())
-            tmp.close()
-            ss.audio_tmp = tmp.name
-            threading.Thread(target=run_demo_audio, args=(ss.tracker, ss.stop, ss.audio_tmp), daemon=True).start()
-    elif mode.startswith("Démo"):
-        threading.Thread(target=run_demo, args=(ss.tracker, ss.stop), daemon=True).start()
-    else:
-        threading.Thread(target=run_mic, args=(ss.tracker, ss.stop), daemon=True).start()
+    threading.Thread(target=run_mic, args=(ss.tracker, ss.stop), daemon=True).start()
 if c2.button("■ Arrêter", use_container_width=True) and "stop" in ss:
     ss.stop.set()
     ss.tracker.status = "Arrêté"
