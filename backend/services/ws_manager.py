@@ -14,6 +14,7 @@ from typing import Any
 from fastapi import WebSocket
 
 logger = logging.getLogger("soundscope.ws")
+SEND_TIMEOUT_S = 2.0
 
 
 class ConnectionManager:
@@ -40,16 +41,30 @@ class ConnectionManager:
     def client_count(self) -> int:
         return len(self._clients)
 
+    async def _send_one(self, ws: WebSocket, data: str) -> WebSocket | None:
+        """Envoie à un client ; retourne le client s'il est mort ou trop lent."""
+        try:
+            await asyncio.wait_for(ws.send_text(data), timeout=SEND_TIMEOUT_S)
+            return None
+        except Exception:
+            return ws
+
     async def _send_to_all(self, data: str):
-        """Envoie un message texte à tous les clients connectés."""
-        dead: list[WebSocket] = []
-        for ws in self._clients:
-            try:
-                await ws.send_text(data)
-            except Exception:
-                dead.append(ws)
-        for ws in dead:
-            self.disconnect(ws)
+        """Envoie un message texte à tous les clients connectés, EN PARALLÈLE.
+
+        Avant, les envois se faisaient l'un après l'autre sans limite de temps : un
+        téléphone au Wi-Fi faible retardait tous les autres écrans. Un client qui ne
+        reçoit pas un message en SEND_TIMEOUT_S secondes est déconnecté (il se
+        reconnectera tout seul et recevra un snapshot complet)."""
+        clients = list(self._clients)              # copie : la liste peut changer pendant l'envoi
+        results = await asyncio.gather(*(self._send_one(ws, data) for ws in clients))
+        for ws in results:
+            if ws is not None:
+                self.disconnect(ws)
+                try:
+                    await ws.close()
+                except Exception:
+                    pass
 
     async def broadcast_dict(self, message: dict[str, Any]):
         """Envoie un dict sérialisé en JSON à tous les clients."""
@@ -62,7 +77,14 @@ class ConnectionManager:
         """Appel thread-safe : planifie le broadcast sur la boucle asyncio."""
         if self._loop is None or self._loop.is_closed():
             return
-        asyncio.run_coroutine_threadsafe(self.broadcast_dict(message), self._loop)
+        fut = asyncio.run_coroutine_threadsafe(self.broadcast_dict(message), self._loop)
+        fut.add_done_callback(_log_failure)
+
+
+def _log_failure(fut):
+    """Une erreur dans un envoi planifié depuis un thread était perdue en silence."""
+    if not fut.cancelled() and fut.exception() is not None:
+        logger.warning("Diffusion WebSocket échouée : %s", fut.exception())
 
 
 # Instance unique

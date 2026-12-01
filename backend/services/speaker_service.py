@@ -7,9 +7,7 @@ au lieu d'un enregistrement sounddevice côté serveur.
 """
 from __future__ import annotations
 
-import io
 import logging
-import wave
 from datetime import datetime, timezone
 
 import numpy as np
@@ -27,30 +25,18 @@ logger = logging.getLogger("soundscope.speakers")
 
 def _wav_to_float32(wav_bytes: bytes) -> np.ndarray:
     """Convertit un fichier WAV binaire en tableau float32 mono 16 kHz."""
-    with wave.open(io.BytesIO(wav_bytes), "rb") as wf:
-        n_channels = wf.getnchannels()
-        sampwidth = wf.getsampwidth()
-        framerate = wf.getframerate()
-        frames = wf.readframes(wf.getnframes())
+    from backend.services.audio_utils import wav_to_float32
+    return wav_to_float32(wav_bytes, settings.SAMPLE_RATE)
 
-    if sampwidth == 2:
-        audio = np.frombuffer(frames, dtype=np.int16).astype(np.float32) / 32768.0
-    elif sampwidth == 4:
-        audio = np.frombuffer(frames, dtype=np.int32).astype(np.float32) / 2147483648.0
-    else:
-        raise ValueError(f"Format WAV non supporté : {sampwidth * 8} bits")
 
-    if n_channels > 1:
-        audio = audio.reshape(-1, n_channels).mean(axis=1)
-
-    # Rééchantillonnage naïf si nécessaire
-    if framerate != settings.SAMPLE_RATE:
-        ratio = settings.SAMPLE_RATE / framerate
-        indices = np.arange(0, len(audio), 1 / ratio).astype(int)
-        indices = indices[indices < len(audio)]
-        audio = audio[indices]
-
-    return audio
+def _refresh_session():
+    """Une voix ajoutée, supprimée ou réenregistrée doit être prise en compte par la
+    session en cours, sans avoir à l'arrêter et la relancer."""
+    try:
+        from backend.services.session_manager import manager
+        manager.reload_speakers()
+    except Exception as e:                                # jamais bloquant pour l'API
+        logger.warning("Rechargement des voix de la session impossible : %s", e)
 
 
 def list_speakers() -> list[SpeakerProfile]:
@@ -112,6 +98,7 @@ def add_speaker(name: str) -> str:
     from noise_detect import voices
     result = voices.add_person(name)
     settings.reload_speakers()
+    _refresh_session()
     return result
 
 
@@ -120,6 +107,7 @@ def remove_speaker(name: str):
     from noise_detect import voices
     voices.remove_person(name)
     settings.reload_speakers()
+    _refresh_session()
 
 
 def enroll_from_wav(name: str, wav_bytes: bytes) -> EnrollResult:
@@ -131,6 +119,7 @@ def enroll_from_wav(name: str, wav_bytes: bytes) -> EnrollResult:
 
     audio = _wav_to_float32(wav_bytes)
     result = voices.enroll_audio(name, audio)
+    _refresh_session()
 
     return EnrollResult(
         name=result.get("name", name),

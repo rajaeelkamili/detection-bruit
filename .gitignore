@@ -4,6 +4,7 @@ profiles/*.npy
 .pytest_cache/
 resultats_asr.csv
 resultats_identification.csv
+resultats_transcription.csv
 profiles/roster.json
 profiles/*.npz
 node_modules/
@@ -18,3 +19,7 @@ models/
 profiles/threshold.json
 
 profiles_sauvegarde/
+
+# Environnements et séances enregistrées (données personnelles)
+test-venv/
+sessions/

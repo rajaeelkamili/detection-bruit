@@ -36,13 +36,25 @@ def prep(audio, target_dbfs=-30.0):
     return np.clip(wav, -1.0, 1.0).astype(np.float32)
 
 
+_ENCODER = None
+
+
+def _encoder():
+    """Le réseau Resemblyzer n'est chargé qu'une fois : avant, chaque test rapide et chaque
+    enrôlement le rechargeait (plusieurs secondes d'attente à chaque clic)."""
+    global _ENCODER
+    if _ENCODER is None:
+        _stub_webrtcvad()
+        from resemblyzer import VoiceEncoder  # import tardif (lourd)
+        _ENCODER = VoiceEncoder()
+    return _ENCODER
+
+
 class SpeakerID:
     name = "resemblyzer"
     default_threshold = property(lambda self: C.SIM_THRESHOLD)
     def __init__(self):
-        _stub_webrtcvad()
-        from resemblyzer import VoiceEncoder  # import tardif (lourd)
-        self.enc = VoiceEncoder()
+        self.enc = _encoder()
         self.profiles = {}
         for name in C.SPEAKERS:
             p = os.path.join(PROFILE_DIR, f"{name}.npy")
@@ -77,9 +89,21 @@ def make_speaker_id():
     """Choisit le moteur d'identification : config.SPEAKER_BACKEND ('resemblyzer' ou 'gmm').
     Si torch est bloqué par Windows, repli automatique sur le moteur 'gmm'."""
     from .speakers_gmm import GmmSpeakerID
-    if C.SPEAKER_BACKEND == "gmm":
+    if C.SPEAKER_BACKEND == "gmm" or _only_gmm_profiles():
         return GmmSpeakerID()
     try:
         return SpeakerID()
     except (ImportError, OSError):              # ex. torch bloqué (WinError 4551)
         return GmmSpeakerID()
+
+
+def _only_gmm_profiles(names=None, profile_dir=None):
+    """True si les personnes n'ont QUE des profils GMM (.gmm.npz), aucun profil Resemblyzer (.npy).
+
+    C'est le cas sur un nouvel ordinateur où l'on a copié profils_equipe/ : sans ce test,
+    Resemblyzer (moteur par défaut) ne trouvait aucun profil et tout le monde était « Inconnu »
+    (par exemple sur Mac, où torch fonctionne et où le repli automatique sur GMM n'a pas lieu)."""
+    names = C.SPEAKERS if names is None else names
+    d = PROFILE_DIR if profile_dir is None else profile_dir
+    has = lambda ext: any(os.path.exists(os.path.join(d, f"{n}{ext}")) for n in names)
+    return has(".gmm.npz") and not has(".npy")

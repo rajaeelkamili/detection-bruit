@@ -25,9 +25,7 @@ class Settings:
     # --- Constantes (lecture seule, issues de noise_detect/config.py) ---
     APP_NAME: str = _C.APP_NAME
     SAMPLE_RATE: int = _C.SAMPLE_RATE
-    SILENCE_DB: float = _C.SILENCE_DB
     MAX_DB: float = _C.MAX_DB
-    CALIB_OFFSET_DB: float = _C.CALIB_OFFSET_DB
     WHISPER_MODEL: str = _C.WHISPER_MODEL
     SPEAKER_BACKEND: str = _C.SPEAKER_BACKEND
     LANGUAGES: list[str] = list(_C.LANGUAGES)
@@ -48,6 +46,31 @@ class Settings:
     API_TOKEN: str | None = os.environ.get("SOUNDSCOPE_API_TOKEN") or None
     HOST: str = os.environ.get("SOUNDSCOPE_HOST", "0.0.0.0")
     PORT: int = int(os.environ.get("SOUNDSCOPE_PORT", "8000"))
+
+    # Ces deux réglages sont lus et écrits directement dans noise_detect.config :
+    # le moteur (pipeline.py, levels.py) les lit là. Une copie locale ici ferait
+    # qu'un changement via l'API resterait sans effet sur l'analyse.
+    @property
+    def SILENCE_DB(self) -> float:
+        return float(_C.SILENCE_DB)
+
+    @SILENCE_DB.setter
+    def SILENCE_DB(self, value: float):
+        _C.SILENCE_DB = float(value)
+
+    @property
+    def CALIB_OFFSET_DB(self) -> float:
+        return float(_C.CALIB_OFFSET_DB)
+
+    @CALIB_OFFSET_DB.setter
+    def CALIB_OFFSET_DB(self, value: float):
+        _C.CALIB_OFFSET_DB = float(value)
+
+    # Préchargement de Whisper au démarrage du backend (0 pour le désactiver, ex. dans les tests)
+    PRELOAD_MODELS: bool = os.environ.get("SOUNDSCOPE_PRELOAD", "1") == "1"
+
+    # Dossier où chaque séance est enregistrée (JSON) quand on l'arrête
+    SESSIONS_DIR: str = os.environ.get("SOUNDSCOPE_SESSIONS_DIR", os.path.join(_PROJECT_ROOT, "sessions"))
 
     def reload_speakers(self):
         """Recharge la liste SPEAKERS depuis noise_detect.config (après un ajout/suppression)."""

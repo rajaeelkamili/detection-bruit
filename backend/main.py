@@ -70,16 +70,27 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Authentification légère optionnelle (variable SOUNDSCOPE_API_TOKEN)
+# Authentification légère optionnelle (variable SOUNDSCOPE_API_TOKEN).
+# Les WebSockets ne passent pas par ce middleware : ils vérifient le jeton eux-mêmes
+# (backend.core.security.ws_token_ok). Les requêtes OPTIONS (pré-vérification CORS du
+# navigateur, qui n'envoie jamais d'en-tête personnalisé) doivent passer, sinon le site
+# web est bloqué dès que le jeton est activé.
 if settings.API_TOKEN:
     from starlette.middleware.base import BaseHTTPMiddleware
     from starlette.responses import JSONResponse
 
+    from backend.core.security import token_ok
+
+    _PUBLIC = ("/", "/health")
+
     class _TokenMiddleware(BaseHTTPMiddleware):
         async def dispatch(self, request, call_next):
-            if request.url.path == "/" or request.url.path.startswith("/docs") or request.url.path.startswith("/openapi"):
+            path = request.url.path
+            if (request.method == "OPTIONS" or path in _PUBLIC
+                    or path.startswith("/docs") or path.startswith("/openapi")):
                 return await call_next(request)
-            if request.headers.get("x-api-token") != settings.API_TOKEN:
+            # en-tête x-api-token, ou ?token=... (liens de téléchargement CSV / Markdown)
+            if not token_ok(request.headers.get("x-api-token") or request.query_params.get("token")):
                 return JSONResponse({"detail": "token invalide"}, status_code=401)
             return await call_next(request)
 
@@ -122,9 +133,25 @@ app.include_router(llm.router)
 @app.get("/", tags=["health"])
 async def root():
     """Vérification de l'état du serveur."""
+    from backend.services.session_manager import MODELS_STATE
     return {
         "app": settings.APP_NAME,
         "status": "online",
         "version": "0.1.0",
+        "models": MODELS_STATE["state"],
+    }
+
+
+@app.get("/health", tags=["health"])
+async def health():
+    """État détaillé : modèles chargés ? séance en cours ? clients connectés ?
+    Utile avant une démo : « models » doit valoir « ready »."""
+    from backend.services.session_manager import MODELS_STATE, manager
+    return {
+        "status": "online",
+        "models": MODELS_STATE["state"],
+        "models_error": MODELS_STATE["error"],
+        "session": manager.status.value,
+        "dashboard_clients": dashboard_manager.client_count,
     }
 

@@ -17,14 +17,24 @@ SIM_THRESHOLD = 0.75         # similarité cosinus minimale pour reconnaître H1
 MIN_WORDS = 3                # moins de mots = pas une information
 MAX_NO_SPEECH_PROB = 0.7     # au-dessus : Whisper pense que ce n'est pas de la parole
 MIN_AVG_LOGPROB = -1.0       # en dessous : transcription peu fiable
-WHISPER_MODEL = "base"       # plus rapide que "small" ; essayez-le s'il n'est pas déjà utilisé
+# Modèle Whisper : "small" par défaut (mesuré avec check_transcription.py sur Mac M4 : 92 % de mots
+# justes, arabe 100 %, 0,6 s de calcul par seconde d'audio) ; "base" est ~3x plus rapide mais moins
+# précis (80 %, arabe 59 %). Sur un PC trop lent (check_transcription.py indique plus de 1 s de calcul
+# par seconde d'audio), revenir à base sans modifier le code :
+#   export WHISPER_MODEL=base   (macOS / Linux)        $env:WHISPER_MODEL = "base"   (PowerShell)
+# Si la mémoire manque au chargement, asr.py se replie tout seul sur "base" puis "tiny".
+import os as _os
+WHISPER_MODEL = _os.environ.get("WHISPER_MODEL", "small")
 
 # --- Capture audio continue ----------------------------------------------
 QUEUE_MAX = 6                # fenêtres en attente (6 x 3 s = 18 s) avant abandon
 
-# Filtre de silence interne de Whisper (utilise onnxruntime).
-# Mettre False si onnxruntime est bloqué par Windows.
-WHISPER_VAD = False
+# Filtre de silence interne de Whisper (Silero VAD, utilise onnxruntime) : Whisper ignore les
+# passages sans voix, ce qui réduit les phrases inventées sur du bruit. Désactivé par défaut
+# car onnxruntime peut être bloqué par Windows ; à activer par PC, sans modifier le code :
+#   macOS / Linux : export WHISPER_VAD=1        PowerShell : $env:WHISPER_VAD = "1"
+import os as _os
+WHISPER_VAD = _os.environ.get("WHISPER_VAD", "0") == "1"
 
 # --- Phrases courtes (2 mots) : acceptées seulement si Whisper est très sûr ---
 MIN_WORDS_SHORT = 2

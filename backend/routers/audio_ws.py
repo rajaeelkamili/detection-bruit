@@ -9,6 +9,7 @@ import logging
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
+from backend.core.security import ws_token_ok
 from backend.services.session_manager import manager
 
 logger = logging.getLogger("soundscope.ws.audio")
@@ -18,6 +19,8 @@ router = APIRouter()
 @router.websocket("/ws/audio")
 async def audio_websocket(ws: WebSocket):
     """Reçoit le flux audio binaire du navigateur."""
+    if not await ws_token_ok(ws):
+        return
     await ws.accept()
     logger.info("Client audio connecté")
 

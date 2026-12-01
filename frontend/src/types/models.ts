@@ -17,7 +17,7 @@ export type UtteranceLabel = "information" | "bavardage" | "bruit" | "cri";
 export type SessionStatus = "idle" | "loading" | "running" | "stopped" | "error";
 
 /** Source audio */
-export type SessionMode = "mic" | "demo";
+export type SessionMode = "mic" | "demo" | "file";
 
 /** Moteur d'identification vocale */
 export type SpeakerBackend = "resemblyzer" | "gmm";

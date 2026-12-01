@@ -29,10 +29,34 @@ def test_audio_websocket_stream(client, clean_session):
     clean_session.stop()
 
 
-def test_demo_wav_upload(client, sample_wav_bytes, clean_session):
-    """Vérifie le traitement d'un fichier WAV en mode démo."""
+def test_demo_wav_upload(client, sample_wav_bytes, clean_session, monkeypatch):
+    """Un fichier WAV envoyé est analysé par le vrai moteur (mode « file »), pas par la démo."""
+    import backend.services.session_manager as sm
+    from noise_detect.classify import Transcript
+
+    class FakeSpk:
+        name = "faux"
+
+        def identify(self, audio):
+            return "Rajae", 0.9
+
+    class FakeASR:
+        model_name = "faux"
+
+        def transcribe(self, audio):
+            return Transcript("le relais commande la lampe", 0.05, -0.1, "fr")
+
+    monkeypatch.setattr(sm, "_load_models", lambda: (FakeSpk(), FakeASR()))
+
     files = {"file": ("test.wav", io.BytesIO(sample_wav_bytes), "audio/wav")}
     res = client.post("/api/session/demo-wav", files=files)
     assert res.status_code == 200
     assert res.json()["ok"] is True
+    assert clean_session._mode == "file"
+
+
+def test_wav_upload_rejects_non_wav(client, clean_session):
+    files = {"file": ("test.wav", io.BytesIO(b"RIFF" + b"x" * 100), "audio/wav")}
+    res = client.post("/api/session/demo-wav", files=files)
+    assert res.status_code == 400
 
