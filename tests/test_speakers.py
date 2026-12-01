@@ -54,3 +54,18 @@ def test_make_speaker_id_picks_gmm_for_team_profiles(monkeypatch):
 
     monkeypatch.setattr(sp, "SpeakerID", MustNotLoad)
     assert sp.make_speaker_id().name == "gmm"
+
+
+def test_explicit_resemblyzer_choice_wins_over_team_gmm_profiles(monkeypatch):
+    """SPEAKER_BACKEND=resemblyzer explicite : on doit pouvoir réenregistrer les voix avec
+    Resemblyzer même si seuls les profils GMM de l'équipe existent."""
+    import noise_detect.speakers as sp
+    monkeypatch.setattr(sp.C, "SPEAKER_BACKEND", "resemblyzer")
+    monkeypatch.setattr(sp.C, "SPEAKER_BACKEND_EXPLICIT", True)
+    monkeypatch.setattr(sp, "_only_gmm_profiles", lambda: True)
+
+    class FakeResemblyzer:
+        name = "resemblyzer"
+
+    monkeypatch.setattr(sp, "SpeakerID", FakeResemblyzer)
+    assert sp.make_speaker_id().name == "resemblyzer"
