@@ -108,7 +108,17 @@ export function useAudioStream() {
 
       // 2. Initialisation de l'AudioContext
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      const ctx = new AudioCtx();
+      // Contexte à 16 kHz, comme pour l'enregistrement des voix (EnrollRecorder, QuickTest) :
+      // le navigateur rééchantillonne alors avec un vrai filtre. Avant, le direct passait à
+      // 48 kHz par une simple moyenne de 3 échantillons dans le worklet (aigus atténués,
+      // repliement) : la voix n'avait pas le même son qu'à l'enregistrement des profils, ce qui
+      // gênait l'identification et la transcription. Le worklet ne fait plus rien à 16 kHz.
+      let ctx: AudioContext;
+      try {
+        ctx = new AudioCtx({ sampleRate: 16000 });
+      } catch {
+        ctx = new AudioCtx();             // navigateur sans cette option : ancien chemin
+      }
       audioContextRef.current = ctx;
 
       // 3. Chargement de l'AudioWorklet (servi statiquement depuis /pcm-worklet-processor.js)

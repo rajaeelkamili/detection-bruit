@@ -49,7 +49,11 @@ BLOCK = 512                  # taille des blocs audio (~32 ms)
 VAD_MIN_THR = 0.015          # seuil minimal de détection de voix (RMS, échelle -1..1)
 VAD_FLOOR_MULT = 3.5         # seuil = 3,5 x bruit de fond estimé
 VAD_PREROLL_BLOCKS = 10      # ~0,3 s gardées avant le début détecté
-VAD_END_SILENCE_BLOCKS = 12  # ~0,4 s de silence = fin de phrase (plus réactif, mais coupe plus souvent les pauses)
+# Fin de phrase après ~0,64 s de silence (20 blocs). À 0,4 s (12 blocs), une simple respiration coupait
+# les phrases en morceaux de 1 à 2 s : Whisper transcrivait sans contexte et l'empreinte vocale,
+# calculée sur trop peu de voix, reconnaissait mal la personne. Les sous-titres en direct gardent
+# l'affichage réactif. Réglable par PC :  export VAD_END_SILENCE_BLOCKS=12
+VAD_END_SILENCE_BLOCKS = int(_os.environ.get("VAD_END_SILENCE_BLOCKS", "20"))
 VAD_MAX_BLOCKS = 250         # phrases coupées après ~8 s (au lieu de 15 s) : le texte arrive plus tôt
 VAD_MIN_SEG_S = 0.3          # segments plus courts ignorés
 
@@ -63,6 +67,9 @@ MIN_WORDS_ACOUSTIC_BRUIT = 4  # si l'acoustique dit « bruit », il faut au moin
 import os
 
 SPEAKER_BACKEND = os.environ.get("SPEAKER_BACKEND", "resemblyzer")
+# True si le moteur a été choisi explicitement (variable SPEAKER_BACKEND) : il est alors respecté,
+# même si seuls des profils GMM existent (pour pouvoir réenregistrer les voix avec Resemblyzer).
+SPEAKER_BACKEND_EXPLICIT = "SPEAKER_BACKEND" in os.environ
 GMM_COMPONENTS = 8
 GMM_ACCEPT_OFFSET = 0.1     # moteur gmm : avantage minimal du meilleur profil sur la moyenne des autres (provisoire)
 GMM_ABS_SLACK = 3.0          # moteur gmm : tolérance sur le seuil propre (évite de rejeter une vraie voix un peu différente)

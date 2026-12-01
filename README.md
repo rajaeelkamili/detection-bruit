@@ -106,6 +106,27 @@ python -m noise_detect.enroll Safaa
 
 Les profils sont des données personnelles : gardez le dépôt privé.
 
+### Si les voix sont mal reconnues
+
+Les profils de `profils_equipe/` ont été enregistrés sur un autre ordinateur et avec le moteur GMM (MFCC),
+le moins précis des deux. Pour de bons résultats, **réenregistrer les 4 voix sur l'ordinateur de la démo,
+avec le moteur Resemblyzer (réseau de neurones)** :
+
+1. Lancer le backend en choisissant Resemblyzer :
+   ```bash
+   SPEAKER_BACKEND=resemblyzer python -m uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
+   ```
+   (PowerShell : `$env:SPEAKER_BACKEND = "resemblyzer"` puis la commande habituelle.)
+2. Onglet **Voix de l'équipe** : enregistrer **chacune des 4 personnes** (25 s), dans la salle de la démo,
+   à la distance habituelle du micro, en parlant normalement et sans longues pauses. Une personne non
+   réenregistrée ne sera pas reconnue par Resemblyzer.
+3. Vérifier avec le **test rapide** de chaque personne, puis mesurer avec l'onglet **Évaluation**
+   (Streamlit) et appliquer le seuil conseillé.
+
+Une fois les profils Resemblyzer (`profiles/*.npy`) créés, Resemblyzer est utilisé automatiquement,
+sans la variable. Conseils : un micro externe posé au centre de la table fait plus de différence que tout
+réglage ; deux personnes qui parlent en même temps ne peuvent pas être séparées.
+
 Le seuil d'identification réglé depuis l'onglet « Voix de l'équipe » est enregistré dans
 `profiles/threshold.json`. Ce fichier n'est pas dans Git : après un réglage sur le PC de la démo,
 copiez-le dans `profils_equipe/` (ou sur chaque PC) pour que tout le monde profite du même seuil.

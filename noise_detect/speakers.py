@@ -87,9 +87,12 @@ class SpeakerID:
 
 def make_speaker_id():
     """Choisit le moteur d'identification : config.SPEAKER_BACKEND ('resemblyzer' ou 'gmm').
-    Si torch est bloqué par Windows, repli automatique sur le moteur 'gmm'."""
+    Si torch est bloqué par Windows, repli automatique sur le moteur 'gmm'. Sans choix explicite
+    (variable SPEAKER_BACKEND), les profils GMM de l'équipe sont utilisés s'ils sont les seuls ;
+    avec SPEAKER_BACKEND=resemblyzer, Resemblyzer est utilisé (et les voix réenregistrées avec lui)."""
     from .speakers_gmm import GmmSpeakerID
-    if C.SPEAKER_BACKEND == "gmm" or _only_gmm_profiles():
+    explicit = getattr(C, "SPEAKER_BACKEND_EXPLICIT", False)
+    if C.SPEAKER_BACKEND == "gmm" or (not explicit and _only_gmm_profiles()):
         return GmmSpeakerID()
     try:
         return SpeakerID()
