@@ -1,4 +1,4 @@
-# SoundScope — Détection et analyse acoustique (IoT, Pr. Bousmah)
+# SoundScope — Détection et analyse acoustique (IoT, Pr. BOUSMAH)
 
 **Équipe :** Rajae, Houda, Ibtissam, Safaa.
 **Objectif :** analyser le climat acoustique de la salle en temps réel. Pour chaque personne : niveau sonore (dB), part d'information, de bavardage et de bruit, transcription et synthèse IA.
