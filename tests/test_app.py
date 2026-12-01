@@ -26,6 +26,7 @@ def test_app_loads_with_four_tabs_and_runs_the_demo(isolated):
     at.run()
     md = " ".join(m.value for m in at.markdown)
     assert not at.exception and 'class="hero"' in md and "Ana" in md
+    at.session_state["stop"].set()          # coupe le vrai thread micro lancé par « Démarrer »
 
 
 def test_adding_a_person_from_the_interface_updates_the_team(isolated):
