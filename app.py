@@ -22,9 +22,17 @@ if PRESENTATION:
     st.markdown("<style>[data-testid='stSidebar'], [data-testid='stHeader'], "
                 "[data-testid='stToolbar'], [data-testid='collapsedControl'], "
                 "[data-testid='stSidebarCollapsedControl'] {display:none !important;} "
-                ".block-container {padding-top:0.6rem !important; max-width:100% !important;}</style>",
+                "[data-testid='stExpander'] {display:none !important;} "
+                ".block-container {padding-top:0.6rem !important; max-width:100% !important;}"
+                "[data-testid='stMainBlockContainer'] {padding-bottom:1rem !important;}"
+                ".empty-state {max-width:760px !important; padding:80px 40px !important;}</style>",
                 unsafe_allow_html=True)
-    st.button("✖ Quitter le mode présentation", on_click=lambda: ss.__setitem__("big", False))
+    _spacer, _exit = st.columns([6, 2])
+    with _exit:
+        st.button("✖ Quitter", use_container_width=True,
+                  on_click=lambda: ss.__setitem__("big", False),
+                  help="Quitter le mode présentation")
+
 
 # ------------------------------------------------------------------ menu de gauche
 st.sidebar.markdown(f"## 🎙️ {C.APP_NAME}")
