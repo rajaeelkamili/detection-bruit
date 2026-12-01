@@ -87,7 +87,7 @@ html,body,[data-testid="stAppViewContainer"]{font-family:'Inter',sans-serif !imp
 .panel h4 {margin:0 0 4px 0; font-size:1.05rem;} .panel small {opacity:.7;}
 .rw {position:relative; width:var(--size); height:var(--size); flex:none;}
 .ring {position:absolute; inset:0; border-radius:50%; --p:var(--to);
-       background:conic-gradient(var(--c) calc(var(--p)*1%), rgba(128,128,128,.22) 0);
+       background:conic-gradient(var(--rc) calc(var(--p)*1%), rgba(128,128,128,.22) 0);
        -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 10px), #000 calc(100% - 9px));
        mask:radial-gradient(farthest-side, transparent calc(100% - 10px), #000 calc(100% - 9px));
        animation:ringgrow 1s ease-out both;}
@@ -104,7 +104,7 @@ html,body,[data-testid="stAppViewContainer"]{font-family:'Inter',sans-serif !imp
 .dleg i {display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px;}
 .hist {display:flex; align-items:flex-end; gap:3px; height:96px; padding:10px 12px 0 12px; border-radius:16px;
        background:rgba(var(--w),.04); border:1px solid rgba(var(--w),.07);}
-.hist i {flex:1; border-radius:4px 4px 0 0; min-height:3px; height:calc(var(--h)*1%); background:var(--c); animation:rise .6s ease-out both;}
+.hist i {flex:1; border-radius:4px 4px 0 0; min-height:3px; height:calc(var(--h)*1%); background:var(--bc); animation:rise .6s ease-out both;}
 .eq {display:inline-flex; gap:3px; align-items:flex-end; height:24px; vertical-align:middle; margin-left:8px;}
 .eq i {display:block; width:4px; height:100%; border-radius:2px; background:currentColor; animation:eq .9s ease-in-out infinite;}
 .eq i:nth-child(2) {animation-delay:.15s;} .eq i:nth-child(3) {animation-delay:.3s;}
@@ -158,7 +158,7 @@ table.log th, table.log td {text-align:left; padding:6px 10px; border-bottom:1px
 .script {padding:14px 18px; border-radius:18px; background:rgba(var(--w),.06); border:1px solid rgba(var(--w),.10);}
 .script p {margin:6px 0; font-size:1.05rem;} .script b {color:#c4b5ff;}
 .lvl {height:14px; border-radius:7px; background:rgba(var(--w),.1); overflow:hidden; margin-top:8px;}
-.lvl i {display:block; height:100%; border-radius:7px; width:calc(var(--v)*1%); background:var(--c); transition:width .3s;}
+.lvl i {display:block; height:100%; border-radius:7px; width:calc(var(--v)*1%); background:var(--lc); transition:width .3s;}
 .kw {display:inline-block; padding:4px 14px; margin:4px; border-radius:999px; font-weight:800;
      background:rgba(var(--w),.08); border:1px solid rgba(var(--w),.12);}
 .kw.ex {background:rgba(124,92,255,.18);}
@@ -195,6 +195,50 @@ table.log th, table.log td {text-align:left; padding:6px 10px; border-bottom:1px
 ::-webkit-scrollbar-track {background:rgba(var(--w),.03);}
 ::-webkit-scrollbar-thumb {background:rgba(var(--w),.15); border-radius:4px;}
 ::-webkit-scrollbar-thumb:hover {background:rgba(var(--w),.25);}
+
+/* --- Zones acoustiques (mêmes seuils que l'interface React) --- */
+.zonebar {display:flex; align-items:center; gap:12px; padding:10px 18px; margin-bottom:14px;
+          border-radius:18px; border:1px solid rgba(var(--w),.10); background:rgba(var(--w),.05);
+          backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); font-size:.85rem;}
+.zonebar .zdot {width:10px; height:10px; border-radius:50%; background:var(--zc); flex:none;
+                box-shadow:0 0 14px var(--zc); animation:flash 2.2s ease-in-out infinite;}
+.zonebar b {color:var(--zc); font-weight:800; letter-spacing:.02em;}
+.zonebar .zdb {font-weight:800; font-variant-numeric:tabular-nums;}
+.zonebar .zhint {margin-left:auto; opacity:.62; font-size:.76rem;}
+
+/* --- Mode scène : plein écran, typographie et cartes agrandies --- */
+.stage.big {position:relative; zoom:1.08; max-width:1480px; margin:0 auto;}
+.stage.big::before {content:""; position:fixed; inset:-25%; z-index:-1; pointer-events:none;
+  background:radial-gradient(circle at 50% 42%, rgba(124,92,255,.30) 0%, rgba(25,183,166,.16) 42%, transparent 62%);
+  filter:blur(60px); animation:aurora 9s ease-in-out infinite alternate;}
+.stage.big .hero {padding:26px 32px; border-radius:32px;}
+.stage.big .hero h1 {font-size:2.9rem;}
+.stage.big .kpi b {font-size:2.7rem;}
+.stage.big .kpi span {font-size:.78rem;}
+.stage.big .kpis {grid-template-columns:repeat(5,minmax(0,1fr));}
+.stage.big .grid {grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:20px;}
+.stage.big .av {width:76px; height:76px; font-size:2.1rem;}
+.stage.big .nm {font-size:1.45rem;}
+.stage.big .say {font-size:.95rem; min-height:48px;}
+.stage.big .panel {padding:26px 32px; gap:34px;}
+.stage.big .zonebar {padding:14px 22px; font-size:1rem;}
+@keyframes aurora {0% {transform:translate3d(-3%,-2%,0) scale(1); opacity:.55;}
+                   100% {transform:translate3d(3%,2%,0) scale(1.1); opacity:.85;}}
+@media (max-width:1100px) {.stage.big .kpis {grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media (max-width:700px) {.stage.big {zoom:1;} .stage.big .hero h1 {font-size:1.8rem;}
+  .stage.big .kpis {grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+/* --- Treemap proportionnel du temps de parole --- */
+.tm {display:flex; gap:8px; min-height:132px; margin-bottom:14px;}
+.tmblk {flex:1 1 0; min-width:0; border-radius:18px; padding:14px 16px; display:flex; flex-direction:column;
+        justify-content:space-between; color:#fff; overflow:hidden; position:relative;
+        box-shadow:0 8px 26px rgba(0,0,0,.18); transition:flex-grow .5s ease; container-type:inline-size;}
+.tmblk b {font-size:1.05rem; font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.tmblk .tmpct {font-size:clamp(1rem,16cqw,1.9rem); font-weight:900; line-height:1; white-space:nowrap;}
+.tmblk small {font-size:.72rem; opacity:.82;}
+.tmblk::after {content:""; position:absolute; inset:0; pointer-events:none;
+               background:linear-gradient(180deg,rgba(255,255,255,.16),transparent 60%);}
+@media (max-width:640px) {.tm {flex-direction:column;} .tmblk {min-height:74px;}}
 """
 
 # Mode clair : on change la couleur de base (--w) et on corrige les éléments Streamlit natifs.
@@ -229,18 +273,32 @@ LIGHT_CSS = """
 .empty-state {background:rgba(20,26,48,.03); border-color:rgba(20,26,48,.15);}
 """
 
+# Zones acoustiques partagées avec l'interface React : mêmes seuils, mêmes mots.
+ZONES = (
+    (50.0, "Calme", "🌿", "Salle calme", "#2ee59d"),
+    (65.0, "Dialogue", "💬", "Conversation", "#38bdf8"),
+    (78.0, "Bruyant", "📢", "Ambiance bruyante", "#f0a020"),
+    (float("inf"), "Cris", "🚨", "Trop fort !", "#ef5b5b"),
+)
+
+
+def acoustic_zone(db):
+    """Renvoie la zone acoustique correspondant à un niveau en dB."""
+    value = max(0.0, float(db or 0))
+    for limit, label, emoji, phrase, color in ZONES:
+        if value < limit:
+            return {"label": label, "emoji": emoji, "phrase": phrase, "color": color, "db": value}
+    return {"label": "Cris", "emoji": "🚨", "phrase": "Trop fort !", "color": "#ef5b5b", "db": value}
+
+
 def level_color(db):
-    return "#2e9e5b" if db < 50 else ("#f0a020" if db < 100 else RED)
+    return acoustic_zone(db)["color"]
 
 
 def room_label(db):
-    if db < 50:
-        return "🌿 Salle calme"
-    if db < 75:
-        return "💬 Conversation"
-    if db < 100:
-        return "📢 Ambiance bruyante"
-    return "🚨 Trop fort !"
+    zone = acoustic_zone(db)
+    return f'{zone["emoji"]} {zone["phrase"]}'
+
 
 
 def _pct(v, vmax):
@@ -257,7 +315,7 @@ def _color_for(name, idx):
 
 def _ring(value, prev, color, label, sub, size):
     return (f'<div class="rw" style="--size:{size}px"><div class="ring" '
-            f'style="--c:{color};--from:{_pct(prev, C.MAX_DB):.1f};--to:{_pct(value, C.MAX_DB):.1f}"></div>'
+            f'style="--rc:{color};--from:{_pct(prev, C.MAX_DB):.1f};--to:{_pct(value, C.MAX_DB):.1f}"></div>'
             f'<div class="rnum"><b>{label}</b><span>{sub}</span></div></div>')
 
 
@@ -347,7 +405,9 @@ def _timeline(snap, log, n=30):
 
 def log_table(log, limit=15):
     if not log:
-        return "<p>Aucune analyse pour l'instant.</p>"
+        return ('<div class="empty-state" style="margin:0;padding:34px 20px">'
+                '<div class="empty-icon">🎧</div><h3>Aucune analyse enregistrée</h3>'
+                "<p>Démarrez l'écoute et parlez : les phrases analysées apparaîtront ici.</p></div>")
     rows = ""
     for r in log[:limit]:
         badge = {"information": "b-info", "cri": "b-cri", "bavardage": "b-bav"}.get(r["type"], "b-bruit")
@@ -407,7 +467,7 @@ def _history(log, n=40):
         return '<div class="hist"></div>'
     cols = {"information": BLUE, "bavardage": PURPLE, "cri": ORANGE}
     bars = "".join(f'<i title="{_esc(e["personne"])} · {e["dB"]} dB · {_esc(e["type"])}" '
-                   f'style="--h:{max(4.0, _pct(e["dB"], C.MAX_DB)):.0f};--c:{cols.get(e["type"], RED)}"></i>'
+                   f'style="--h:{max(4.0, _pct(e["dB"], C.MAX_DB)):.0f};--bc:{cols.get(e["type"], RED)}"></i>'
                    for e in entries)
     return f'<div class="hist">{bars}</div>'
 
@@ -442,6 +502,16 @@ def _hero(running, status, big=False, activity=None, latency=None, timing=None, 
             f'<p style="font-size:.78rem">{_esc(status)}</p>{_activity_html(activity, latency, timing, live)}</div></div>')
 
 
+def _zone_bar(db, running, active):
+    """Bandeau du mode scène : zone acoustique, niveau et personne qui parle."""
+    z = acoustic_zone(db)
+    state = "EN DIRECT" if running else "EN PAUSE"
+    who = f"{_esc(active)} parle" if active else "en attente de voix"
+    return (f'<div class="zonebar" style="--zc:{z["color"]}"><span class="zdot"></span>'
+            f'<b>{z["label"]}</b><span class="zdb">{db:.0f} dB</span>'
+            f'<span class="zhint">{state} · {who}</span></div>')
+
+
 def board_html(snap, log, status="En cours", dropped=0, prev=None, big=False, labels=None,
                activity=None, latency=None, timing=None, live=None):
     prev = prev or {}
@@ -460,8 +530,9 @@ def board_html(snap, log, status="En cours", dropped=0, prev=None, big=False, la
               '<span><i style="background:#a78bfa"></i>Bavardage</span>'
               '<span><i style="background:#ef5b5b"></i>Bruit</span>'
               '<span><i style="background:#f0a020"></i>Cri</span></div>')
+    ring_size = 180 if big else 140
     panel = ('<div class="panel">'
-             + _ring(room_db, prev.get("_room", {}).get("db", 0.0), level_color(room_db), f"{room_db:.0f}", "dB", 140)
+             + _ring(room_db, prev.get("_room", {}).get("db", 0.0), level_color(room_db), f"{room_db:.0f}", "dB", ring_size)
              + '<div>' + _donut(k["cum"], pk["cum"]) + legend + '</div>'
              + '<div><h4>' + (room_label(room_db) if log else "🎙️ En attente de son…") + '</h4>'
              + '<small>Niveau des 40 dernières phrases (hauteur = dB, couleur = type)</small>'
@@ -472,9 +543,12 @@ def board_html(snap, log, status="En cours", dropped=0, prev=None, big=False, la
     cards = "".join(_card(n, i, s, n == active, said.get(n, ""), prev.get(n, {}),
                           live["text"] if live and (live.get("who", "").strip() or (log[0]["personne"] if log else "")) == n.strip() else None)
                     for i, (n, s) in enumerate(snap.items()) if n != "Inconnu" or s["n"] > 0)
-    body = (f'{err}{alert}{_hero(running, status, activity=activity, latency=latency, timing=timing, live=live)}{kpis}{panel}{_awards(snap)}'
+    body = (f'{err}{alert}{_hero(running, status, activity=activity, latency=latency, timing=timing, live=live)}'
+            f'{kpis}{panel}{_awards(snap)}'
             f'<div class="grid">{cards}</div>{_timeline(snap, log)}')
-    return f'<div class="stage big">{body}</div>' if big else body
+    if big:
+        return f'<div class="stage big">{_zone_bar(room_db, running, active)}{body}</div>'
+    return body
 
 
 # ------------------------------------------------------------------ onglet « Voix de l'équipe »
@@ -514,7 +588,7 @@ def recording_html(snap):
     script = _script_html() if snap["kind"] == "enroll" else ""
     return (f'<div class="panel" style="grid-template-columns:auto 1fr"><div>{ring}</div><div>'
             f'<h4>🔴 {title} — parlez maintenant</h4><small>Niveau du micro</small>'
-            f'<div class="lvl"><i style="--v:{_pct(snap["level_db"], 100):.0f};--c:{color}"></i></div>'
+            f'<div class="lvl"><i style="--v:{_pct(snap["level_db"], 100):.0f};--lc:{color}"></i></div>'
             f'<small>{pct:.0f} %</small></div></div>{script}')
 
 
@@ -545,8 +619,10 @@ def quick_html(r):
 def insights_html(d):
     """Sujet détecté, mots qui reviennent, phrases clés, temps de parole et ambiance de la séance."""
     if not d["n"]:
-        return ('<div class="script"><p>Aucune phrase pour l\'instant : lancez l\'écoute et parlez, '
-                "l'analyse de la séance apparaît ici.</p></div>")
+        return ('<div class="empty-state"><div class="empty-icon">🧠</div>'
+                "<h3>Aucune donnée de séance</h3>"
+                "<p>Lancez une écoute depuis l'onglet Direct : le sujet détecté, les phrases clés "
+                "et l'ambiance de la séance apparaîtront ici.</p></div>")
     a = d["atmosphere"]
     head = ('<div class="panel" style="grid-template-columns:1fr auto"><div><small>Sujet détecté automatiquement</small>'
             f'<h2 style="margin:4px 0">{_esc(d["topic"] or "pas encore de sujet net")}</h2>'
@@ -568,13 +644,19 @@ f'{" · " + str(a.get("interruptions", 0)) + " interruption(s)" if a.get("interr
         summ = f'<div class="tl sum"><h4>📝 Phrases clés de la séance</h4>{items}</div>'
     total = sum(p["secondes"] for p in d["people"].values()) or 1
     rows = ""
+    blocks = ""
     for name, p in d["people"].items():
         idx = list(C.SPEAKERS).index(name) if name in C.SPEAKERS else -1
         color = _color_for(name, idx)[0] if idx >= 0 else GREY[0]
         share = 100 * p["secondes"] / total
+        blocks += (f'<div class="tmblk" style="flex-grow:{max(share, 6):.0f};'
+                   f'background:linear-gradient(135deg,{color},{color}b3)">'
+                   f'<b>{_esc(name)}</b><span class="tmpct">{share:.0f}%</span>'
+                   f'<small>{p["secondes"]:.0f} s de parole</small></div>')
         rows += (f'<div class="tlrow"><div class="tlname" style="color:{color}">{_esc(name)}</div>'
                  f'<div class="stk"><div class="seg" style="background:{color};--from:0;--to:{share:.0f}"></div></div>'
                  f'<div style="min-width:230px;font-size:.78rem">{p["secondes"]:.0f} s · {p["information"]} info · '
                  f'{p["bavardage"]} bavardage · <i>{_esc(", ".join(p["mots"]) or "—")}</i></div></div>')
-    people = f'<div class="tl"><h4>🗣️ Temps de parole et mots de chacun</h4>{rows}</div>'
+    treemap = f'<div class="tm">{blocks}</div>' if blocks else ""
+    people = f'<div class="tl"><h4>🗣️ Temps de parole et mots de chacun</h4>{treemap}{rows}</div>'
     return f"{head}{words}{summ}{people}"
