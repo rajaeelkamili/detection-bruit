@@ -31,6 +31,12 @@
   gap: var(--gutter-lg);
 }
 
+.routeView {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
 .presentationMode {
   width: 100vw;
   max-width: 100vw;

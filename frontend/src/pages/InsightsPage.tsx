@@ -6,6 +6,7 @@ import { AutoAnalysis } from "../components/insights/AutoAnalysis";
 import { KeyPhrases } from "../components/insights/KeyPhrases";
 import { SpeakingTime } from "../components/insights/SpeakingTime";
 import { LlmSummary } from "../components/insights/LlmSummary";
+import { EmptyState } from "../components/ui/EmptyState";
 import styles from "./InsightsPage.module.css";
 
 export const InsightsPage: React.FC = () => {
@@ -90,9 +91,10 @@ export const InsightsPage: React.FC = () => {
           <SpeakingTime people={insights.people} />
         </>
       ) : (
-        <div className={styles.emptyCard}>
-          <p>Aucune donnée de séance disponible pour le moment.</p>
-        </div>
+        <EmptyState
+          title="Aucune donnée de séance disponible"
+          description="Lancez une écoute depuis l'écran Direct : l'analyse IA, les phrases clés et la synthèse apparaîtront ici."
+        />
       )}
     </div>
   );

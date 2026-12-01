@@ -48,22 +48,30 @@
 }
 
 .treemapGrid {
-  display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  grid-template-rows: repeat(6, 1fr);
+  display: flex;
+  flex-direction: column;
   gap: 8px;
   height: 180px;
   width: 100%;
 }
 
+.treemapRow {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+  min-height: 0;
+}
+
 .block {
+  flex: 1 1 0;
+  min-width: 0;
   border-radius: var(--radius-xl);
   padding: var(--space-sm) var(--space-md);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, flex-grow 0.45s ease;
   overflow: hidden;
 }
 
@@ -192,9 +200,11 @@
 
 @media (max-width: 640px) {
   .treemapGrid {
-    display: flex;
-    flex-direction: column;
     height: auto;
+  }
+
+  .treemapRow {
+    min-height: 76px;
   }
 }
 

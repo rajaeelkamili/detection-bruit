@@ -139,21 +139,32 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       const isNoise = utterance.label === "bruit" || utterance.label === "cri";
 
       let updatedSpeakers = { ...state.speakers };
-      if (currentStats) {
-        const newN = currentStats.n_utterances + 1;
-        const infoCount = Math.round((currentStats.info_pct / 100) * currentStats.n_utterances) + (isInfo ? 1 : 0);
-        const noiseCount = Math.round((currentStats.noise_pct / 100) * currentStats.n_utterances) + (isNoise ? 1 : 0);
-        const newDuration = currentStats.total_duration_s + utterance.duration_s;
+      // Un locuteur inconnu peut apparaître en cours de séance : on crée sa fiche
+      // au lieu de laisser les cartes vides.
+      const baseStats = currentStats ?? {
+        name: spkName,
+        n_utterances: 0,
+        avg_db: 0,
+        info_pct: 0,
+        noise_pct: 0,
+        total_duration_s: 0,
+        info_duration_pct: 0,
+        noise_duration_pct: 0,
+      };
 
-        updatedSpeakers[spkName] = {
-          ...currentStats,
-          n_utterances: newN,
-          avg_db: Math.round(((currentStats.avg_db * currentStats.n_utterances + utterance.db_level) / newN) * 10) / 10,
-          info_pct: Math.round((infoCount / newN) * 100),
-          noise_pct: Math.round((noiseCount / newN) * 100),
-          total_duration_s: Math.round(newDuration * 10) / 10,
-        };
-      }
+      const newN = baseStats.n_utterances + 1;
+      const infoCount = Math.round((baseStats.info_pct / 100) * baseStats.n_utterances) + (isInfo ? 1 : 0);
+      const noiseCount = Math.round((baseStats.noise_pct / 100) * baseStats.n_utterances) + (isNoise ? 1 : 0);
+      const newDuration = baseStats.total_duration_s + utterance.duration_s;
+
+      updatedSpeakers[spkName] = {
+        ...baseStats,
+        n_utterances: newN,
+        avg_db: Math.round(((baseStats.avg_db * baseStats.n_utterances + utterance.db_level) / newN) * 10) / 10,
+        info_pct: Math.round((infoCount / newN) * 100),
+        noise_pct: Math.round((noiseCount / newN) * 100),
+        total_duration_s: Math.round(newDuration * 10) / 10,
+      };
 
       return {
         history: newHistory,
@@ -179,6 +190,8 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     const state = get();
     if (!state.isMock || state.status !== "running") return;
     const newUtterance = mockUtterance();
+    // En mode mock, le niveau « live » vient de la dernière phrase simulée.
+    get().setLiveDb(newUtterance.db_level);
     get().addUtterance(newUtterance);
   },
 
