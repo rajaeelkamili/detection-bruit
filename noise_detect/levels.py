@@ -1,5 +1,5 @@
 import numpy as np
-from .config import CALIB_OFFSET_DB, MAX_DB
+from . import config as C
 
 
 def rms_dbfs(x: np.ndarray) -> float:
@@ -9,6 +9,11 @@ def rms_dbfs(x: np.ndarray) -> float:
     return 20.0 * np.log10(max(rms, 1e-9))
 
 
-def to_db(x: np.ndarray, offset: float = CALIB_OFFSET_DB) -> float:
-    """Niveau estimé en dB, borné entre 0 et MAX_DB."""
-    return float(min(max(rms_dbfs(x) + offset, 0.0), MAX_DB))
+def to_db(x: np.ndarray, offset: float | None = None) -> float:
+    """Niveau estimé en dB, borné entre 0 et MAX_DB.
+
+    L'étalonnage est relu à chaque appel (et non figé à l'import) : un réglage fait
+    depuis l'interface (profiles/calibration.json) s'applique tout de suite."""
+    if offset is None:
+        offset = C.CALIB_OFFSET_DB
+    return float(min(max(rms_dbfs(x) + offset, 0.0), C.MAX_DB))

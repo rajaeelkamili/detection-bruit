@@ -11,6 +11,7 @@ import logging
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
+from backend.core.security import ws_token_ok
 from backend.services.session_manager import manager
 from backend.services.ws_manager import dashboard_manager
 
@@ -21,6 +22,8 @@ router = APIRouter()
 @router.websocket("/ws/dashboard")
 async def dashboard_websocket(ws: WebSocket):
     """Push des mises à jour JSON vers le navigateur."""
+    if not await ws_token_ok(ws):
+        return
     await dashboard_manager.connect(ws)
 
     # Envoyer le snapshot initial
@@ -38,7 +41,8 @@ async def dashboard_websocket(ws: WebSocket):
             except asyncio.TimeoutError:
                 # Pas de message reçu → envoyer un snapshot périodique si actif
                 if manager.is_running:
-                    snap = manager.get_snapshot()
+                    # statistiques seulement : les phrases arrivent déjà une par une
+                    snap = manager.get_snapshot(include_history=False)
                     await ws.send_json({"type": "snapshot", "data": snap.model_dump()})
     except WebSocketDisconnect:
         pass

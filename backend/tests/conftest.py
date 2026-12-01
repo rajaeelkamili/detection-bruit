@@ -5,9 +5,16 @@ import io
 import os
 import sys
 import wave
+import tempfile
+
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
+
+# Pas de préchargement de Whisper pendant les tests, et séances enregistrées dans un dossier
+# temporaire (à définir AVANT d'importer le backend, qui lit ces variables au démarrage).
+os.environ.setdefault("SOUNDSCOPE_PRELOAD", "0")
+os.environ.setdefault("SOUNDSCOPE_SESSIONS_DIR", tempfile.mkdtemp(prefix="soundscope-sessions-"))
 
 # Assurer l'accès au package backend et noise_detect
 _PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -28,10 +35,10 @@ def client():
 @pytest.fixture
 def clean_session():
     """Assure que la session est arrêtée avant et après chaque test."""
-    if manager.is_running:
+    if manager.is_active:
         manager.stop()
     yield manager
-    if manager.is_running:
+    if manager.is_active:
         manager.stop()
 
 

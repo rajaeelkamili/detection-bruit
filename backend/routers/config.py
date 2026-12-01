@@ -36,7 +36,7 @@ async def update_config(patch: ConfigPatch):
     if patch.use_lexicon is not None:
         settings.use_lexicon = patch.use_lexicon
     if patch.silence_db is not None:
-        settings.SILENCE_DB = patch.silence_db
+        settings.SILENCE_DB = patch.silence_db   # écrit dans noise_detect.config (lu par le moteur)
 
     # Synchroniser également avec le tracker actif s'il existe
     from backend.services.session_manager import manager

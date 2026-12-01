@@ -1,7 +1,8 @@
 """Événements de cycle de vie de l'application (startup / shutdown).
 
-Le préchargement des modèles Whisper et du moteur d'identification vocale
-est optionnel : il se fait au premier démarrage de session si pas fait ici.
+Whisper est préchargé en arrière-plan au démarrage (SOUNDSCOPE_PRELOAD=0 pour
+le désactiver) : le serveur répond tout de suite, et le premier clic sur
+« Démarrer » n'attend plus le chargement. /health indique quand c'est prêt.
 """
 from __future__ import annotations
 
@@ -13,15 +14,17 @@ logger = logging.getLogger("soundscope.events")
 async def on_startup():
     """Appelé au démarrage de FastAPI (lifespan)."""
     logger.info("SoundScope backend démarré")
-    # Le préchargement des modèles est géré paresseusement dans session_manager
-    # pour ne pas bloquer le démarrage si les dépendances lourdes sont absentes.
+    from backend.core import settings
+    if settings.PRELOAD_MODELS:
+        from backend.services.session_manager import preload_models
+        preload_models()               # thread en arrière-plan : ne bloque pas le démarrage
 
 
 async def on_shutdown():
     """Appelé à l'arrêt de FastAPI."""
     # Arrêter la session si elle tourne encore
     from backend.services.session_manager import manager
-    if manager.is_running:
-        manager.stop()
+    if manager.is_active:
+        manager.stop()                 # enregistre aussi la séance dans sessions/
     logger.info("SoundScope backend arrêté")
 

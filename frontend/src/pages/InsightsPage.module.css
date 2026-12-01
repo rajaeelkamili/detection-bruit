@@ -79,6 +79,24 @@
   border-color: var(--primary-core);
 }
 
+.downloadGroup {
+  display: flex;
+  gap: var(--space-xs);
+  flex-wrap: wrap;
+}
+
+.primaryBtn {
+  background: var(--primary-core);
+  border-color: var(--primary-core);
+  color: #fff;
+}
+
+.primaryBtn:hover {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+  color: #fff;
+}
+
 .topDualGrid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);

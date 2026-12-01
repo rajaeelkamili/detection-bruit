@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Sparkles, Download } from "lucide-react";
+import { Sparkles, Download, FileText } from "lucide-react";
 import { api } from "../services/api";
 import type { InsightsResult } from "../types";
 import { AutoAnalysis } from "../components/insights/AutoAnalysis";
@@ -44,14 +44,27 @@ export const InsightsPage: React.FC = () => {
           </div>
         </div>
 
-        <a
-          href={api.getMarkdownExportUrl()}
-          download="resume_seance.md"
-          className={styles.downloadBtn}
-        >
-          <Download size={18} />
-          <span>Télécharger le résumé (.md)</span>
-        </a>
+        <div className={styles.downloadGroup}>
+          <a
+            href={api.getMarkdownExportUrl()}
+            download="resume_seance.md"
+            className={styles.downloadBtn}
+          >
+            <Download size={18} />
+            <span>Résumé (.md)</span>
+          </a>
+          {/* Rapport complet : chiffres clés, graphiques, résumé IA et transcription.
+              Le résumé IA peut prendre quelques secondes à générer. */}
+          <a
+            href={api.getPdfExportUrl()}
+            download
+            className={`${styles.downloadBtn} ${styles.primaryBtn}`}
+            title="Statistiques par personne, graphiques, résumé IA et transcription"
+          >
+            <FileText size={18} />
+            <span>Rapport PDF</span>
+          </a>
+        </div>
       </section>
 
       {loading && !insights ? (

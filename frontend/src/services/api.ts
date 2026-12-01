@@ -5,7 +5,7 @@
  * Si le mode MOCK est activé (isMock ou VITE_USE_MOCK), retourne directement
  * des données générées par src/mocks sans effectuer de requête réseau.
  */
-import { API_BASE_URL } from "../config";
+import { API_BASE_URL, API_TOKEN, authHeaders } from "../config";
 import type {
   AppConfig,
   ConfigPatch,
@@ -31,6 +31,11 @@ import {
 } from "../mocks";
 import { useSessionStore } from "../stores/sessionStore";
 
+/** Jeton dans l'adresse, pour les liens de téléchargement (un lien ne peut pas porter d'en-tête). */
+function tokenQuery(): string {
+  return API_TOKEN ? `?token=${encodeURIComponent(API_TOKEN)}` : "";
+}
+
 class ApiClient {
   private get isMock(): boolean {
     return useSessionStore.getState().isMock;
@@ -43,6 +48,7 @@ class ApiClient {
         ...options,
         headers: {
           "Content-Type": "application/json",
+          ...authHeaders(),
           ...(options.headers || {}),
         },
       });
@@ -123,6 +129,7 @@ class ApiClient {
 
     const response = await fetch(`${API_BASE_URL}/api/session/demo-wav`, {
       method: "POST",
+      headers: authHeaders(),
       body: formData,
     });
     if (!response.ok) throw new Error("Échec upload WAV démo");
@@ -178,6 +185,7 @@ class ApiClient {
       `${API_BASE_URL}/api/speakers/${encodeURIComponent(name)}/enroll`,
       {
         method: "POST",
+        headers: authHeaders(),
         body: formData,
       }
     );
@@ -196,6 +204,7 @@ class ApiClient {
 
     const response = await fetch(`${API_BASE_URL}/api/speakers/quick-test`, {
       method: "POST",
+      headers: authHeaders(),
       body: formData,
     });
     if (!response.ok) {
@@ -230,11 +239,16 @@ class ApiClient {
   // --- URLs d'export ---
 
   getCsvExportUrl(): string {
-    return `${API_BASE_URL}/api/export/csv`;
+    return `${API_BASE_URL}/api/export/csv${tokenQuery()}`;
+  }
+
+  /** Rapport PDF de la séance en cours (avec résumé IA si une clé est configurée côté backend). */
+  getPdfExportUrl(): string {
+    return `${API_BASE_URL}/api/export/pdf${tokenQuery()}`;
   }
 
   getMarkdownExportUrl(): string {
-    return `${API_BASE_URL}/api/export/markdown`;
+    return `${API_BASE_URL}/api/export/markdown${tokenQuery()}`;
   }
 }
 

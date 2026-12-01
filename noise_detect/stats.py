@@ -1,6 +1,7 @@
 import io
 import threading
 import time
+import uuid
 from collections import Counter, defaultdict, deque
 
 
@@ -27,7 +28,16 @@ class Tracker:
         self.dur_bruit = defaultdict(float)     # durée totale des phrases « bruit »
         self.dur_cri   = defaultdict(float)     # durée totale des phrases « cri »
 
+    def ensure_speaker(self, name):
+        """Ajoute une personne enregistrée pendant la séance (elle apparaît alors dans les statistiques)."""
+        with self.lock:
+            if name not in self.speakers:
+                self.speakers.insert(max(len(self.speakers) - 1, 0), name)   # « Inconnu » reste en dernier
+
     def add(self, speaker, db, label, text="", lang="?", note="", dur=0.0):
+        """Enregistre une phrase. Retourne son identifiant (stable : le même dans le journal,
+        l'historique et les messages envoyés au tableau de bord)."""
+        uid = uuid.uuid4().hex[:8]
         with self.lock:
             self.db[speaker].append(db)
             self.labels[label] += 1
@@ -39,16 +49,17 @@ class Tracker:
                 self.dur_cri[speaker]   += dur
             else:
                 self.dur_bruit[speaker] += dur
-            self.log.appendleft({"personne": speaker, "dB": round(db, 1),
+            self.log.appendleft({"id": uid, "personne": speaker, "dB": round(db, 1),
                                  "type": label, "langue": lang, "texte": text,
                                  "note": note, "dur": round(dur, 2)})
-            self.history.append({"t": time.time(), "personne": speaker, "dB": round(db, 1),
-                                 "type": label, "texte": text, "dur": dur})
+            self.history.append({"id": uid, "t": time.time(), "personne": speaker, "dB": round(db, 1),
+                                 "type": label, "texte": text, "dur": dur, "langue": lang, "note": note})
+        return uid
 
     def snapshot(self):
         with self.lock:
             out = {}
-            for s in self.speakers:
+            for s in list(self.speakers) + [p for p in self.db if p not in self.speakers]:
                 n = self.info[s] + self.noise[s]
                 # durée totale de parole (information + bruit + cri)
                 duree_s = self.dur_info[s] + self.dur_bruit[s] + self.dur_cri[s]
