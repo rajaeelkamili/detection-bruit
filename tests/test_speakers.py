@@ -46,6 +46,8 @@ def test_team_gmm_profiles_are_used_when_no_resemblyzer_profile(tmp_path, monkey
 def test_make_speaker_id_picks_gmm_for_team_profiles(monkeypatch):
     import noise_detect.speakers as sp
     monkeypatch.setattr(sp.C, "SPEAKER_BACKEND", "resemblyzer")
+    # Pas de choix explicite : le test ne doit pas dépendre de la variable d'environnement SPEAKER_BACKEND.
+    monkeypatch.setattr(sp.C, "SPEAKER_BACKEND_EXPLICIT", False)
     monkeypatch.setattr(sp, "_only_gmm_profiles", lambda: True)
 
     class MustNotLoad:
