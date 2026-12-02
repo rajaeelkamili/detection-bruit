@@ -150,7 +150,8 @@ def test_stop_then_start_old_worker_exits(mgr, fake_models):
 # --- bug : l'envoi d'un WAV lançait le mode démo (phrases inventées) ------------------
 
 def test_wav_file_is_really_analysed_then_session_stops(mgr, fake_models):
-    silence = np.zeros(SR // 2, dtype=np.float32)
+    # 0,8 s de silence : au-delà du seuil de fin de phrase (20 blocs ≈ 0,64 s).
+    silence = np.zeros(int(SR * 0.8), dtype=np.float32)
     audio = np.concatenate([silence, _voice(1.5), silence, _voice(1.5), silence])
     msg = mgr.process_wav_file(_wav_bytes(audio))
     assert "Analyse du fichier" in msg
@@ -168,7 +169,7 @@ def test_wav_file_is_really_analysed_then_session_stops(mgr, fake_models):
 
 def test_long_wav_loses_no_segment_even_with_small_queue(mgr, fake_models, monkeypatch):
     monkeypatch.setattr(settings, "QUEUE_MAX", 1)
-    silence = np.zeros(SR // 2, dtype=np.float32)
+    silence = np.zeros(int(SR * 0.8), dtype=np.float32)
     parts = []
     for _ in range(5):
         parts += [_voice(1.0), silence]
