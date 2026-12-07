@@ -180,19 +180,18 @@ Ouvrir `http://localhost:5173`. Écrans : **Direct**, **Voix de l'équipe**, **A
    - **Windows** : autoriser le port (PowerShell administrateur) :
      `New-NetFirewallRule -DisplayName "SoundScope 8000" -Direction Inbound -Protocol TCP -LocalPort 8000 -Action Allow`
    - **macOS** : au premier lancement, macOS demande si Python peut accepter les connexions entrantes : répondre **Autoriser**.
-2. Relever l'adresse IPv4 de l'ordinateur (Windows : `ipconfig` ; macOS : `ipconfig getifaddr en0`) et la mettre dans `mobile/.env.local` (`EXPO_PUBLIC_API_URL=http://192.168.1.103:8000`, créé par le script d'installation). **Chaque personne y met sa propre adresse, sans la commiter.**
+2. L'adresse du backend est **intégrée à l'APK de démonstration**. Pour un lancement local (Metro ou `npx expo run:android`), la mettre dans `mobile/.env.local` (`EXPO_PUBLIC_API_URL=http://192.168.1.103:8000`, créé par le script d'installation). **Chaque personne y met sa propre adresse, sans la commiter.**
 3. Le téléphone et le PC sont sur le même Wi-Fi. Test : `http://<adresse>:8000/` dans le navigateur du téléphone.
-4. Le micro du téléphone demande une application de développement : Expo Go ne suffit pas.
-   Une personne (Rajae) la construit une fois dans le cloud avec EAS :
-   cd mobile
-   npm install
-   npx eas-cli@latest login
-   npx eas-cli@latest build --profile development --platform android
-   Installer ensuite l'APK téléchargé sur le téléphone Android (« Installer quand même » dans Play Protect).
-5. Lancer l'application : `npx expo start --dev-client`, ouvrir l'application SoundScope (pas Expo Go) sur le téléphone et scanner le QR code.
-6. Dans l'application, choisir « Micro du téléphone » puis « Démarrer avec le micro ».
+4. Le micro du téléphone est un module natif : **Expo Go ne suffit pas**. Installer l'APK autonome SoundScope (profil EAS `preview`, 65 Mo) :
+   - le télécharger depuis la page **Releases** du dépôt GitHub (`SoundScope-1.0.0-mic.apk`) ou depuis le lien EAS fourni par Rajae ;
+   - l'installer sur le téléphone Android (« Installer quand même » dans Play Protect) ;
+   - l'ouvrir : **aucun serveur Metro n'est nécessaire**, l'adresse du backend est déjà dedans.
+   Pour recompiler avec une autre adresse : renseigner `EXPO_PUBLIC_API_URL` dans le profil `preview` de `mobile/eas.json`, puis `npx eas-cli@latest build --profile preview --platform android`. En local avec un câble USB : `npx expo run:android`.
+5. Dans l'application, onglet **« Micro du téléphone »** puis **« Démarrer avec le micro »**, et autoriser le micro. Ne pas confondre avec **« Simulation »**, qui génère de fausses phrases pour tester l'affichage.
 
 > iPhone : l'application avec micro demande un build Android (EAS). Sur iPhone, utiliser Expo Go (`npx expo start --go`) : affichage seulement, sans micro du téléphone.
+
+> Guide de répétition et de démonstration (checklist, plan B, dépannage) : [`docs/demo.md`](docs/demo.md).
 
 ## 5. Tests
 
