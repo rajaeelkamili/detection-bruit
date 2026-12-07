@@ -1,3 +1,4 @@
+import { requireOptionalNativeModule } from "expo";
 import { PermissionsAndroid, Platform } from "react-native";
 import { API_URL } from "./config";
 
@@ -14,11 +15,15 @@ type Native = {
 
 // Le module du micro est natif : absent d'Expo Go (par exemple sur iPhone),
 // présent dans l'application de développement Android.
+// On vérifie d'abord sa présence avec requireOptionalNativeModule : importer
+// "expo-stream-audio" directement lève une erreur en boucle dans Expo Go.
 let native: Native | null | undefined;
 function loadNative(): Native | null {
   if (native === undefined) {
     try {
-      native = require("expo-stream-audio") as Native;
+      native = requireOptionalNativeModule("ExpoStreamAudio")
+        ? (require("expo-stream-audio") as Native)
+        : null;
     } catch {
       native = null;
     }

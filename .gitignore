@@ -21,6 +21,7 @@ profiles/threshold.json
 profiles_sauvegarde/
 
 # Environnements et séances enregistrées (données personnelles)
+.tmp/
 test-venv/
 sessions/
 evaluations/
