@@ -5,6 +5,11 @@
       "developmentClient": true,
       "distribution": "internal",
       "android": { "buildType": "apk" }
+    },
+    "preview": {
+      "distribution": "internal",
+      "env": { "EXPO_PUBLIC_API_URL": "http://100.79.104.239:8000" },
+      "android": { "buildType": "apk" }
     }
   }
 }
