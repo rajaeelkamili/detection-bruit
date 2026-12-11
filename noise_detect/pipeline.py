@@ -1,5 +1,7 @@
+import ctypes.util
 import queue
 import random
+import sys
 import threading
 import time
 
@@ -119,11 +121,34 @@ def _load_models():
         return make_speaker_id(), cache["asr"]
 
 
+def _load_sounddevice():
+    """Importe sounddevice, mais seulement si PortAudio est présent.
+
+    Sur un runner Linux sans libportaudio2, l'import lève OSError *et* laisse le
+    module natif à moitié initialisé (le processus plantait ensuite en SIGSEGV
+    à l'arrêt). On vérifie donc la bibliothèque avant d'importer.
+    """
+    if sys.platform.startswith("linux") and not ctypes.util.find_library("portaudio"):
+        raise OSError("PortAudio library not found (installer libportaudio2)")
+    import sounddevice
+
+    return sounddevice
+
+
 def _run_mic(tracker, stop_event):
     """Capture continue + découpage par phrase + traitement en parallèle.
     Si le traitement prend du retard, la plus ancienne phrase est abandonnée
     (compteur tracker.dropped)."""
-    import sounddevice as sd
+    try:
+        sd = _load_sounddevice()
+    except (ImportError, OSError) as e:
+        # Pas de matériel / de bibliothèque audio : on l'affiche proprement au
+        # lieu de laisser le thread du micro mourir sur une exception non gérée.
+        tracker.status = (
+            f"Micro indisponible : {type(e).__name__} ({e}). "
+            "Sur Linux, installer PortAudio (libportaudio2)."
+        )
+        return
 
     tracker.status = "Chargement des modèles (1er lancement : plusieurs minutes)..."
     spk, asr = _load_models()
