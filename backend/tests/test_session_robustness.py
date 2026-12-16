@@ -47,6 +47,15 @@ class FakeASR:
         return Transcript("le relais commande la lampe avec ESP32", 0.05, -0.1, "fr")
 
 
+def _saved_session_ready(folder):
+    """Vrai quand une séance est enregistrée et que son JSON est entièrement écrit."""
+    try:
+        files = list(folder.glob("seance_*.json"))
+        return bool(files) and all(json.loads(f.read_text(encoding="utf-8")) for f in files)
+    except (OSError, ValueError):
+        return False
+
+
 def _wait(cond, timeout=10.0):
     end = time.time() + timeout
     while time.time() < end:
@@ -161,6 +170,8 @@ def test_wav_file_is_really_analysed_then_session_stops(mgr, fake_models):
     assert len(texts) == 2                                   # 2 phrases, aucune perdue
     assert all("relais" in t for t in texts)                # texte du (faux) Whisper, pas de démo
     assert fake_models["asr"].calls == 2
+    # le statut passe à « stopped » avant l'écriture du fichier : attendre un JSON complet
+    assert _wait(lambda: _saved_session_ready(fake_models["dir"]))
     saved = os.listdir(fake_models["dir"])                   # séance enregistrée
     assert len(saved) == 1 and saved[0].startswith("seance_")
     data = json.loads((fake_models["dir"] / saved[0]).read_text(encoding="utf-8"))
