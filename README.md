@@ -3,6 +3,10 @@
 **Équipe :** Rajae, Houda, Ibtissam, Safaa.
 **Objectif :** analyser le climat acoustique de la salle en temps réel. Pour chaque personne : niveau sonore (dB), part d'information, de bavardage et de bruit, transcription et synthèse IA.
 
+## Vidéo de démonstration (5 min)
+
+**[Regarder la vidéo de démonstration (MP4)](https://github.com/rajaeelkamili/detection-bruit/releases/download/demo-video-2026-12-19/SoundScope_demo_5min.mp4)** — voix off et sous-titres en français.
+
 Le projet a **un seul moteur** (`noise_detect` : Whisper, identification des voix, calcul des pourcentages) et **trois interfaces** qui donnent les mêmes résultats.
 
 | | Streamlit | React (web) | React Native (mobile) |
