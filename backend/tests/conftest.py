@@ -25,6 +25,33 @@ from backend.main import app
 from backend.services.session_manager import manager
 
 
+class _FakeSpk:
+    name = "faux"
+    profiles = {}
+
+    def identify(self, audio):
+        return "Inconnu", 0.0
+
+
+class _FakeASR:
+    model_name = "faux"
+    last_passes = 1
+
+    def transcribe(self, audio):
+        from noise_detect.classify import Transcript
+        return Transcript("", 1.0, -5.0, "fr")
+
+
+@pytest.fixture(autouse=True)
+def _no_real_models(monkeypatch):
+    """Les tests du backend ne chargent jamais le vrai Whisper : sinon un démarrage « mic »
+    télécharge et charge le modèle dans un thread qui tourne encore à la fin des tests, et
+    l'interpréteur s'arrête en « terminate called without an active exception » (code 134).
+    Un test peut remplacer ces faux modèles par les siens (monkeypatch dans le test)."""
+    import backend.services.session_manager as sm
+    monkeypatch.setattr(sm, "_load_models", lambda: (_FakeSpk(), _FakeASR()))
+
+
 @pytest.fixture(scope="session")
 def client():
     """Client de test FastAPI."""
