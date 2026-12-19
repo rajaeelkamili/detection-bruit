@@ -170,6 +170,8 @@ export const useSessionStore = create<SessionState>((set, get) => ({
         history: newHistory,
         speakers: updatedSpeakers,
         live: null, // la phrase finale remplace le texte provisoire
+        // En mode démo (aucun flux micro côté navigateur), le niveau affiché suit la dernière phrase simulée.
+        ...(state.mode === "demo" ? { liveDb: utterance.db_level } : {}),
       };
     });
   },
